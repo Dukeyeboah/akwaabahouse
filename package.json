@@ -1,0 +1,17 @@
+{
+  "name": "akwaabahouse",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "three-gpu-pathtracer": "0.0.23",
+    "three-mesh-bvh": "0.8.3",
+    "xatlas-web": "0.1.0"
+  },
+  "devDependencies": { "esbuild": "0.25.12" }
+}
