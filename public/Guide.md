@@ -59,9 +59,19 @@ The central octagon is about 115.4 m² within the plaster faces, up from 57.7 m�
 **Edit → House walls** affects the main shell and the exterior plaster of all six bathroom and toilet pods. **Bathroom interiors** controls the inner tiles separately. You can click an individual exterior wall segment in Edit for a local override. A local override takes precedence over a lab preview. Choose **Surface default** for that segment and apply the lab finish again to clear it.
 
 - Drag the view in Walk, Orbit or Cutaway. Walk with WASD, rotate with Q/E and scroll to zoom. Shift-drag or right-drag pans in Orbit. Top uses drag to pan.
+- Select **West bedroom door** or **East bedroom door** to face a closed arch. Walk forward with W. The single leaf swings into its bedroom and closes once you’ve cleared the doorway.
+- Choosing a menu option returns keyboard control to the view. Escape stops movement and auto-orbit.
 - In Edit, drag movable objects. Right-drag or Alt-drag a movable object to rotate it. Q and E rotate the selected object in 15-degree steps. Shift-drag bypasses selection. Click Done to resume normal controls.
 - Select Screened windows to inspect the curved clerestory. Glass · closed shows clear panes. Press it to compare with just the insect screens. This is a visual open/closed comparison. Ventilation has not been simulated.
 - Keys 1 through 5 select PBR, SDF-derived geometry, enhanced lighting, cinematic, or a voxel distance-field view. Studio adds edge smoothing to modes 1–4. Mode 3 is recommended for wall comparisons. The optional Field only view cannot resolve millimetre relief, screens or glass. Progressive path tracing uses a separate material conversion and may differ from the live shader.
+
+## Camera detail
+
+**Auto** is the desktop default. It uses the same screen resolution, lighting and edge smoothing as **Studio**. It skips objects outside the camera and objects completely hidden behind a solid wall. It keeps nearby surfaces at full detail, then uses simpler meshes for selected objects beyond about 6 m and 13 m. Zooming in extends these distances. Windows and archways stay open to the view.
+
+Click the **FPS** reading to check the full-detail distance, how many objects were simplified or skipped, and the total triangles and draw calls for the current frame. Compare Auto and Studio from the same spot. Try the Lounge, then try the small Guest WC. A room with little hidden geometry may see only a small change.
+
+**Studio** keeps full geometry for comparison. **Fast** uses Auto’s distance rules at a lower resolution and drops the extra ambient shadow and edge smoothing passes. It is the default on narrow screens. All three load the same house assets. Auto reduces drawing work after loading. Frames that refresh shadows or nearby mirrors use the full scene, as do the separate distance-field, VR and path tracing paths.
 
 ## Roof, patios and garden
 

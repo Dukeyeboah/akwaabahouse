@@ -1,3 +1,4 @@
+import { createViewDetail, WallOccluder } from './view-detail.js'
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -256,6 +257,7 @@ function relief(mesh, opt, amplitude = 1) {
     )
   }
   v.needsUpdate = true
+  g.boundingBox = g.boundingSphere = null
   if (amp) g.computeVertexNormals()
   else {
     att.normal.array.set(n)
@@ -496,9 +498,7 @@ let palettes = [0, 1, 2].map((i) => {
     (sh.fragmentShader = sh.fragmentShader.replace(
       '#include <map_fragment>',
       '#include <map_fragment>\n' +
-        ['', 'diffuseColor.rgb=diffuseColor.bgr;', 'diffuseColor.rgb=diffuseColor.brg*vec3(1.,.8,1.15);'][
-          i
-        ],
+        ['', 'diffuseColor.rgb=diffuseColor.bgr;', 'diffuseColor.rgb=diffuseColor.brg*vec3(1.,.8,1.15);'][i],
     ))
   m.customProgramCacheKey = () => String(i)
   return m
@@ -778,15 +778,90 @@ function roundRect(x, y, w, h, r) {
 function arcD(x, y) {
   return Math.hypot(x, mx(0, y - 1.78))
 }
-const archGeo = field([-1.14, -0.09, -0.3], [1.14, 2.96, 0.3], [130, 170, 34], (x, y, z) => {
-  let r = arcD(x, y),
-    D = edge(abs(r - 0.891) - 0.172, abs(z) - 0.202, 0.059)
-  return mx(y * 0 - 0.032 - y, join(D, Math.hypot(r - 0.776, abs(z) - 0.191) - 0.038, 0.025))
-})
-const jambGeo = field([-2.72, -0.07, -0.19], [2.72, 3.59, 0.19], [188, 185, 22], (x, y, z) => {
-  let wall = edge(roundRect(x, y - 1.748, 2.51, 1.773, 0.05), abs(z) - 0.142, 0.036)
-  return mx(wall, 0.943 - arcD(x, y))
-})
+const makeArch = (level) =>
+  field(
+    [-1.14, -0.09, -0.3],
+    [1.14, 2.96, 0.3],
+    [
+      [130, 170, 34],
+      [84, 108, 24],
+      [64, 86, 18],
+    ][level],
+    (x, y, z) => {
+      let r = arcD(x, y),
+        D = edge(abs(r - 0.891) - 0.172, abs(z) - 0.202, 0.059)
+      return mx(y * 0 - 0.032 - y, join(D, Math.hypot(r - 0.776, abs(z) - 0.191) - 0.038, 0.025))
+    },
+  )
+const archGeo = makeArch(0)
+// The two alternating apothems are slightly different. Compute each skin's
+// intersection and setback, so the diagonal returns meet the flat walls tangentially.
+const cardinal = 1.43 * A,
+  diagonal = 1.45 * A,
+  wallTop = 3.53
+function corner(t) {
+  const a = cardinal + (t * 0.142) / K,
+    b = diagonal + t * 0.07
+  const radius = 0.17 + t * 0.07,
+    setback = radius * Math.tan(pi / 8)
+  return {
+    flat: Math.SQRT2 * b - a - setback,
+    turn: Math.SQRT2 * a - b - setback,
+    radius,
+  }
+}
+// The sculpted arch covers the cut edge. Leave the two ends open, with
+// no overlapping end caps or rounded bevels to cast a seam in the plaster.
+function makeJamb() {
+  const shape = new T.Shape()
+  shape.moveTo(-2.5, 0)
+  shape.lineTo(-0.943, 0)
+  shape.lineTo(-0.943, 1.78)
+  shape.absarc(0, 1.78, 0.943, pi, 0, true)
+  shape.lineTo(0.943, 0)
+  shape.lineTo(2.5, 0)
+  shape.lineTo(2.5, wallTop)
+  shape.lineTo(-2.5, wallTop)
+  shape.closePath()
+  const g = new T.ExtrudeGeometry(shape, { depth: 0.284, curveSegments: 48, bevelEnabled: false })
+  g.translate(0, 0, -0.142)
+  const { position: p, uv, normal: n } = g.attributes
+  const ids = []
+  for (let j = 0; j < p.count; j++) {
+    if (abs(n.getX(j)) > 0.99 && abs(p.getX(j)) > 2) continue
+    if (abs(p.getX(j)) > 2) p.setX(j, Math.sign(p.getX(j)) * K * corner(Math.sign(p.getZ(j))).flat)
+    uv.setXY(j, p.getX(j), p.getY(j))
+    ids.push(j)
+  }
+  g.clearGroups()
+  g.setIndex(ids)
+  g.computeBoundingSphere()
+  return g
+}
+const jambGeo = makeJamb()
+function roundedReturn(o) {
+  o.userData.roundedReturn = true
+  const g = o.geometry
+  const { position: p, normal: n } = g.attributes
+  const edge = g.groups[2].start
+  g.setIndex(Array.from(g.index.array.subarray(edge)))
+  g.clearGroups()
+  // Use 12 strips per bend, even along the small inside radius.
+  const width = g.parameters.widthSegments / 2
+  for (let j = 0; j < p.count; j++) {
+    const side = Math.sign(p.getX(j)),
+      u = abs(p.getX(j)) * 2 * width
+    const { turn, radius } = corner(2 * p.getZ(j))
+    const angle = (mx(0, u - width + 12) * pi) / 48
+    p.setX(j, (side * (turn * mn(1, u / (width - 12)) + radius * s(angle))) / o.scale.x)
+    p.setZ(j, p.getZ(j) + (radius * (c(angle) - 1)) / o.scale.z)
+    if (abs(n.getZ(j)) > 0.5) {
+      const k = n.getZ(j)
+      n.setXYZ(j, side * k * s(angle) * o.scale.x, 0, k * c(angle) * o.scale.z)
+    }
+  }
+  g.normalizeNormals()
+}
 const plinthGeo = field([-1.02, -0.045, -1.21], [1.02, 0.53, 1.21], [104, 36, 120], (x, y, z) => {
   let foot = edge(roundRect(x, z, 0.715, 0.921, 0.18), abs(y - 0.136) - 0.132, 0.062)
   let rim = edge(roundRect(x, z, 0.89, 1.078, 0.214), abs(y - 0.337) - 0.118, 0.07)
@@ -833,7 +908,7 @@ function archStrip(r, z, m, t) {
   return obj(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 150, t, 7, false), m, 0, 0, 0)
 }
 for (let j = 0; j < 4; j++) {
-  let g = tag(forms, group((j * pi) / 2))
+  group((j * pi) / 2)
   group(0, 0, 1.43 * A)
   parent.scale.set(1 / K, 1, 1 / K)
   obj(jambGeo, earth, 0, 0, 0)
@@ -910,6 +985,14 @@ function mask(x, z, y, a, id) {
 // The partitions are single continuous wall meshes. Work in the local divider frame.
 const innerR = 1.4 * A,
   ceilingY = (r) => 4.69 - (0.76 * (r - innerR)) / (5.57 - innerR)
+// Use only opaque rectangles known to lie inside the finished plaster.
+// Leave the arches, clerestories, patio doors and all pod entrances unobstructed.
+const blockers = []
+function occluder(ax, az, bx, bz, height) {
+  parent.updateWorldMatrix(true, false)
+  const world = (x, z) => parent.localToWorld(new V(x, 0, z)).multiplyScalar(K)
+  blockers.push(new WallOccluder(world(ax, az), world(bx, bz), height))
+}
 function solidPartition(i) {
   const d = (i % 2 ? -1 : 1) * 0.259,
     pivot = 1.45 * A
@@ -923,19 +1006,39 @@ function solidPartition(i) {
     const start = (0.07 + X * s(d)) / c(d),
       across = X - pivot * s(d)
     const end = (R) => Math.sqrt(R * R - across * across) - pivot * c(d)
-    const u = start + (end(5) - start) * t
-    const top = ceilingY(Math.hypot(across, u + pivot * c(d)))
-    const Y = k * top
-    const reach = u + t * (end(5.117) - end(5)) * T.MathUtils.smoothstep(Y, 2.85, 2.94)
+    // A level shoulder lands on the sill. The outer tip stays inside both
+    // glazing layers, behind a bronze closure, even at the oblique corners.
+    const rows = geo.parameters.heightSegments
+    const row = Math.round(k * rows),
+      sill = Math.round(0.68 * rows)
+    const upper = row > sill
+    const reach = start + (end(upper ? 5.096 : 5) - start) * t
+    const top = ceilingY(Math.hypot(across, reach + pivot * c(d)))
+    const Y = upper ? 2.85 + ((top - 2.85) * (row - sill - 1)) / (rows - sill - 1) : (2.85 * row) / sill
     pos.setY(j, Y / 4.6 - 0.5)
     pos.setZ(j, (reach + pivot - 3.55) / 2.9)
   }
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
   wallParts.push(o)
+  occluder(0, pivot + 0.08, 0, 4.98, 3.97)
   block(0, (pivot + 0.075 + 5.04) / 2, 0.135, 5.04 - pivot - 0.075)
 }
 
+function cutAngle(i, radius, lateral = 0) {
+  const d = (i % 2 ? -1 : 1) * 0.259
+  return pi / 4 + (i * pi) / 2 + d + Math.asin((lateral - diagonal * s(d)) / radius)
+}
+// Interrupt the light channels at both sides of each divider.
+function splitRail(r, y, tube, material) {
+  for (let i = 0; i < 4; i++) {
+    const start = cutAngle(i, r, 0.0675),
+      end = cutAngle(i + 1, r, -0.0675)
+    const arc = end - start
+    const geo = new T.TorusGeometry(r, tube, 10, Math.ceil(arc * 44), arc)
+    obj(geo, material, 0, y, 0).rotation.set(pi / 2, 0, pi / 2 - end)
+  }
+}
 function divider(i) {
   let a = pi / 4 + (i * pi) / 2,
     t = i % 2 ? -0.259 : 0.259
@@ -953,30 +1056,48 @@ for (let i = 0; i < 4; i++) {
     parent = old
   }
   cy(floor, i % 2 ? -1.04 : 0, -0.046, 5.18, i % 2 ? 2.59 : 3.14, 0.08).userData.surface = 8
+  for (const side of [-1, 1]) occluder(side * 0.455, cardinal, side * 1.11, cardinal, wallTop - 0.02)
+  let solidStart
+  function endRun(last) {
+    // Each chord stays within the wall thickness, even at its midpoint.
+    while (solidStart != null && solidStart <= last) {
+      const stop = mn(last, solidStart + 3)
+      const a = ((solidStart - 0.49) * pi) / 32,
+        b = ((stop + 0.49) * pi) / 32
+      occluder(5.16 * s(a), 5.16 * c(a), 5.16 * s(b), 5.16 * c(b), 2.83)
+      solidStart = stop + 1
+    }
+    solidStart = undefined
+  }
   for (let j = -8; j <= 7; j++) {
     let t = (j * pi) / 32
     if (
       (i % 2 ? j == 4 || j == 5 : j == 5 || j == 6) ||
       (i % 2 ? j >= -3 && j <= 2 && j != 0 : Math.abs(j) < 3)
     ) {
+      endRun(j - 1)
       let old = parent
       group(t)
       contour(box(earth, 0, 2.57, 5.15, 0.52, 0.56, 0.3), 5.15, pi / 32)
       parent = old
       continue
     }
+    solidStart ??= j
     let old = parent
     group(t)
     makeWall(0, 5.15, 0.52, 0.3)
     contour(box(wood, 0, 0.055, 4.99, 0.51, 0.11, 0.035), 4.99, pi / 32, false)
     parent = old
   }
+  endRun(7)
   parent = S
   divider(i)
   solidPartition(i)
   parent = S
   group(a + pi / 4)
-  makeWall(0, 1.45 * A, 1.169 * A, 0.14, 3.54)
+  makeWall(0, diagonal, 1.169 * A, 0.14, wallTop)
+  roundedReturn(wallParts.at(-1))
+  occluder(-1.02, diagonal, 1.02, diagonal, wallTop - 0.02)
   if (i === 1 || i === 2) {
     let face = 1.45 * A - 0.07
     let spot = new T.SpotLight(0xffcf90, 6.2, 3.95, 0.946, 0.92)
@@ -987,15 +1108,6 @@ for (let i = 0; i < 4; i++) {
     cy(brass, 0, 3.14, face - 0.214, 0.043, 0.081)
     cy(glow, 0, 3.094, face - 0.214, 0.035, 0.012)
   }
-  parent = S
-}
-for (let i = 0; i < 4; i++) {
-  group((i * pi) / 2)
-  for (let j of [-1, 1]) {
-    let x = j * 0.525 * A
-    tag(legacy, box(wood, x, 1.303, 1.445 * A, 0.062, 2.606, 0.128))
-  }
-  tag(legacy, box(wood, 0, 2.61, 1.43 * A, 1.14 * A, 0.075, 0.175))
   parent = S
 }
 parent = roof
@@ -1085,24 +1197,22 @@ function glassState(closed) {
 }
 $('panes').onclick = () => glassState(!glazed[0].visible)
 
-function screenPanel(w, y, h, x, z, axis = false) {
-  let upperGeo = new T.PlaneGeometry(w, h, axis ? 2 : 14, 1)
-  let q = upperGeo.attributes.position
-  for (let k = 0; k < q.count; k++)
-    if (q.getY(k) > 0) {
-      let radius = axis
-        ? Math.hypot(
-            1.45 * A + (z - q.getX(k) - 1.45 * A) * c(0.259),
-            (z - q.getX(k) - 1.45 * A) * s(0.259),
-          )
-        : Math.hypot(z, q.getX(k))
-      q.setY(k, 4.685 - (0.76 * (radius - 1.4 * A)) / (5.57 - 1.4 * A) - y - h / 2)
+function screenPanel(diagonalSide) {
+  // The inner net and offset glass have different mitres at the eight corners.
+  for (const offset of [0, 0.018]) {
+    const r = (diagonalSide ? diagonal : cardinal) + offset
+    const adjacent = (diagonalSide ? cardinal : diagonal) + offset
+    const w = Math.SQRT2 * adjacent - r
+    const geo = new T.PlaneGeometry(2 * w, 1, 24, 1)
+    const p = geo.attributes.position
+    for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) < 0 ? wallTop : ceilingY(Math.hypot(r, p.getX(k))))
+    if (offset) pane(geo, 0, 0, r)
+    else {
+      obj(geo, insect, 0, 0, r).castShadow = false
+      const h = ceilingY(Math.hypot(w, r)) - wallTop
+      cy(reed, w, wallTop + h / 2, r, 0.022, h)
     }
-  upperGeo.computeVertexNormals()
-  let o = obj(upperGeo, insect, x, y + h / 2, z)
-  if (axis) o.rotation.y = pi / 2
-  pane(upperGeo, x + (axis ? 0.018 : 0), y + h / 2, z + (axis ? 0 : 0.018), axis ? pi / 2 : 0)
-  o.castShadow = false
+  }
 }
 function ribbon(r, bottom, h, count) {
   glazingRing(r, bottom, h, count)
@@ -1126,14 +1236,23 @@ for (let [r, y, m] of [
   [5.135, 3.955, reed],
   [5.135, 2.882, reed],
 ])
-  obj(new T.TorusGeometry(r, 0.024, 8, 192), m, 0, y, 0).rotation.x = pi / 2
+  if (m === opal) splitRail(r, y, 0.017, m)
+  else obj(new T.TorusGeometry(r, 0.018, 8, 256), m, 0, y, 0).rotation.x = pi / 2
+for (let i = 0; i < 4; i++) {
+  const lo = cutAngle(i, 5.097, -0.069),
+    hi = cutAngle(i, 5.097, 0.069)
+  parent = roof
+  group((lo + hi) / 2)
+  const h = ceilingY(5.1) - 2.85
+  contour(box(rail, 0, 2.85 + h / 2, 5.105, 5.105 * (hi - lo), h, 0.018), 5.105, hi - lo, false)
+}
 parent = S
 
 for (let i = 0; i < 48; i++) {
   parent = canopy
   group((i * pi) / 24)
   beam(wood, [0, 3.52, 1.4 * A], [0, 2.76, 5.56], 0.055)
-  if (i % 3 == 0) beam(reed, [0, 3.494, 0.07], [0, 3.494, 1.4 * A], 0.031)
+  if (i % 3 === 0) beam(reed, [0, 3.494, 0.07], [0, 3.494, innerR], 0.031).userData.atriumWood = true
 }
 parent = canopy
 function cone(m, r, t, y, h) {
@@ -1144,13 +1263,24 @@ function cone(m, r, t, y, h) {
 for (let i = 0; i < 8; i++) {
   parent = roof
   group((pi * i) / 4)
-  screenPanel(2.39, 3.531, 1.116, 0, 1.442 * A)
-  for (let d of [-1, 1]) {
-    cy(reed, d * 1.117, 4.073, 1.442 * A, 0.02, 1.105)
+  screenPanel(i % 2)
+  if (i % 2) {
+    // Close the return from the inner glazing to the partition above the plaster.
+    const d = (i % 4 === 1 ? 1 : -1) * 0.259
+    const frame = new T.BoxGeometry(0.135 / c(d), 1, 0.052)
+    const p = frame.attributes.position
+    for (let j = 0; j < p.count; j++) {
+      const offset = 0.044 + p.getZ(j)
+      const u = p.getX(j) + offset * Math.tan(d)
+      const y = p.getY(j) < 0 ? wallTop : ceilingY(Math.hypot(diagonal + offset, u))
+      p.setXYZ(j, u, y, diagonal + offset)
+    }
+    frame.computeVertexNormals()
+    obj(frame, rail, 0, 0, 0)
   }
 }
 parent = canopy
-cy(wood, 0, 3.494, 0, 0.076, 0.09)
+cy(wood, 0, 3.494, 0, 0.076, 0.09).userData.atriumWood = true
 cy(brass, 0, 3.442, 0, 0.054, 0.017)
 let weave = linen.clone()
 weave.map = textures[2].clone()
@@ -1232,10 +1362,10 @@ for (let [lo, hi, n] of [
 function hoop(r, h, rad, m) {
   let o = obj(new T.TorusGeometry(r, rad, 8, 192), m, 0, h, 0)
   o.rotation.x = pi / 2
+  if (r <= innerR && (m === wood || m === reed)) o.userData.atriumWood = true
   return o
 }
-for (let r of [innerR, 3.683, 4.607, 5.57])
-  hoop(r, solarY(r) - 0.011, r === 5.57 ? 0.04 : 0.016, graphite)
+for (let r of [innerR, 3.683, 4.607, 5.57]) hoop(r, solarY(r) - 0.011, r === 5.57 ? 0.04 : 0.016, graphite)
 for (let [r, y, m] of [
   [0.48, 3.48, reed],
   [0.515, 3.48, wood],
@@ -1244,7 +1374,8 @@ for (let [r, y, m] of [
   [4.95, 2.82, glow],
   [1.36, 3.446, glow],
 ])
-  hoop(r < 2 ? r * A : r, y, 0.028, m)
+  if (r === 4.95) splitRail(r, y, 0.019, m)
+  else hoop(r * A, y, 0.028, m)
 // A sealed curb with an inner pleated shade, fixed screen, and two sliding panes above.
 obj(new T.CylinderGeometry(innerR, innerR, 0.237, 192, 1, true), graphite, 0, 3.638, 0)
 hoop(innerR, 3.738, 0.025, champagne)
@@ -1432,8 +1563,7 @@ function linenFold(m, span, depth, offset, y, end) {
     if (wrap) {
       xx += 0.056 * s(z * 4.4 + 0.6)
       zz -=
-        0.03 * s(23 * u + 1.2 * s(u * 7 + z * 4)) * Math.min(1, foot * 4) +
-        Math.max(0, foot - 0.77) * 0.84
+        0.03 * s(23 * u + 1.2 * s(u * 7 + z * 4)) * Math.min(1, foot * 4) + Math.max(0, foot - 0.77) * 0.84
       yy = Math.max(0.052 + 0.01 * c(40 * u), yy)
     } else {
       let round = Math.min(1, Math.pow(Math.abs(xx) / 1.01, 4) * Math.pow(Math.abs(zz) / 1.105, 5))
@@ -1557,16 +1687,7 @@ function suite(side) {
       if (id) ball(glow, x, top + 0.34, z, 0.145, 0.148, 0.145)
       else {
         cy(glow, x, top + 0.266, z, 0.137, 0.061)
-        obj(
-          new T.SphereGeometry(0.195, 44, 15, 0, pi * 2, 0, pi / 2),
-          brass,
-          x,
-          top + 0.274,
-          z,
-          1,
-          0.65,
-          1,
-        )
+        obj(new T.SphereGeometry(0.195, 44, 15, 0, pi * 2, 0, pi / 2), brass, x, top + 0.274, z, 1, 0.65, 1)
       }
     } else vase(x, top, z)
     for (let h = -1; h <= 1; h++) {
@@ -1602,8 +1723,7 @@ function suite(side) {
           1 / (back ? 3.1 : 4.1),
         )
       let f =
-        1 +
-        (0.84 * (1 - Math.sqrt(Math.max(0, 1 - e * e)))) / (Math.sqrt(Math.max(0, 1 - e * e)) + 0.000001)
+        1 + (0.84 * (1 - Math.sqrt(Math.max(0, 1 - e * e)))) / (Math.sqrt(Math.max(0, 1 - e * e)) + 0.000001)
       if (Math.abs(e) > 0.999999) f = 1
       let xx = w * a * k * f,
         zz = d * b * k * f
@@ -1785,8 +1905,7 @@ for (let side of [-1, 1]) {
   if (side < 0) {
     for (let a of [-1, 1])
       for (let b of [-1, 1])
-        obj(new T.TorusGeometry(0.088, 0.002, 4, 32), brass, 0.11 * a, 0.953, 0.146 * b).rotation.x =
-          pi / 2
+        obj(new T.TorusGeometry(0.088, 0.002, 4, 32), brass, 0.11 * a, 0.953, 0.146 * b).rotation.x = pi / 2
     for (let h of [1.39, 1.77, 2.15]) {
       box(wood, -0.12, h, 0, 0.28, 0.05, 2.1)
       box(glow, 0, h - 0.03, 0, 0.015, 0.01, 2)
@@ -1826,8 +1945,7 @@ grab('Sofa', () => {
     soft(blue, x + 0.34, 0.59, z, 0.245, 0.72, 0.57)
     soft(blue, x + 0.22, 0.72, z, 0.24, 0.51, 0.543, 0.11)
     block(x, z, 0.85, 0.45)
-    if (j % 2)
-      soft(j < 0 ? kente : indigo, x - 0.06, 0.739, z, 0.216, 0.405, 0.44, 0.084).rotation.z = -0.24
+    if (j % 2) soft(j < 0 ? kente : indigo, x - 0.06, 0.739, z, 0.216, 0.405, 0.44, 0.084).rotation.z = -0.24
     parent = old
   }
 })
@@ -2050,18 +2168,67 @@ function slab(w, h) {
   parent = old
   return r
 }
-for (let i of [-1, 1]) {
+// One rebated leaf per suite. The arch and hardware are in metres, even
+// though horizontal dimensions in the rest of the floor plan use K.
+const doorRadius = 0.706,
+  hingeDepth = 0.209
+function bedroomDoor(side) {
   parent = S
-  group((i * pi) / 2)
-  for (let d of [-1, 1]) box(doorMat, d * 0.507, 1.294, 1.43 * A + 0.203, 0.045, 2.59, 0.044)
-  for (let dir of [-1, 1]) {
-    let leaf = slab(0.486, 2.59)
-    leaf.scale.x = -dir
-    leaf.position.set(dir * 0.243, 0, 1.43 * A + 0.141)
-    screens.push({ leaf, i, dir, travel: 0 })
+  group((side * pi) / 2)
+  group(0, 0, 1.43 * A).scale.set(1 / K, 1, 1 / K)
+  // Stop on the atrium side. The knuckles sit just clear of the rounded reveal.
+  archStrip(0.712, 0.122, doorMat, 0.016)
+  const hinge = group(0, side * doorRadius, hingeDepth)
+  for (let y of [0.25, 1.04, 1.64]) {
+    cy(brass, 0, y, 0, 0.014, 0.128)
+    for (let h of [-1, 1]) cy(dark, 0, y + h * 0.039, 0, 0.0145, 0.004)
+    box(brass, -side * 0.029, y, -0.012, 0.065, 0.114, 0.012)
   }
-  box(doorMat, 0, 2.617, 1.43 * A + 0.165, 1.15, 0.072, 0.09)
+  const r = doorRadius
+  group(0, -side * r, -0.043)
+  const outline = new T.Shape()
+  outline.moveTo(-r, 0.014)
+  outline.lineTo(r, 0.014)
+  outline.lineTo(r, 1.78)
+  outline.absarc(0, 1.78, r, 0, pi)
+  outline.closePath()
+  const panel = new T.ExtrudeGeometry(outline, {
+    depth: 0.046,
+    curveSegments: 56,
+    bevelSegments: 3,
+    bevelThickness: 0.003,
+    bevelSize: 0.003,
+  })
+  panel.translate(0, 0, -0.023)
+  const { uv, position } = panel.attributes
+  for (let j = 0; j < position.count; j++)
+    uv.setXY(j, position.getY(j) * 0.4, (position.getX(j) + r + position.getZ(j)) * 0.68)
+  obj(panel, doorMat, 0, 0, 0)
+  for (let face of [-1, 1]) {
+    const latch = -side * (r - 0.107)
+    archStrip(r - 0.044, face * 0.025, brass, 0.0035)
+    soft(dark, latch, 1.018, face * 0.03, 0.052, 0.186, 0.009, 0.004)
+    beam(brass, [latch, 1.061, face * 0.034], [latch, 1.061, face * 0.086], 0.017)
+    soft(brass, latch + side * 0.06, 1.061, face * 0.088, 0.157, 0.026, 0.026, 0.011)
+    beam(brass, [latch, 0.976, face * 0.034], [latch, 0.976, face * 0.041], 0.014)
+  }
+  screens.push({ hinge, side, travel: 0, open: false })
   parent = S
+}
+for (const side of [-1, 1]) bedroomDoor(side)
+function swingDoors(dt) {
+  for (const door of screens) {
+    const { side, hinge, travel } = door
+    const along = (side * x - 1.43 * A) * K,
+      across = abs(z) * K
+    const extra = door.open ? 0.32 : 0
+    door.open = mode !== 'walk' || (along > -1.65 - extra && along < 2.67 + extra && across < 1.24 + extra)
+    const step = dt * 1.85
+    door.travel = door.open ? mn(1, travel + step) : mx(0, travel - step)
+    if (travel === door.travel) continue
+    hinge.rotation.y = side * (pi / 2) * T.MathUtils.smoothstep(door.travel, 0, 1)
+    if (door.travel === 1 || door.travel === 0) R.shadowMap.needsUpdate = true
+  }
 }
 // The same sector cut is used for the pod wall, ribbon window and its plaster reveal.
 function podAngle(r) {
@@ -2084,11 +2251,7 @@ function podBand(r) {
     }
   }
   for (let y of [2.511, 2.879])
-    obj(new T.TorusGeometry(r, 0.014, 6, 98, stop * 2), rail, 0, y, 0).rotation.set(
-      pi / 2,
-      0,
-      pi / 2 - stop,
-    )
+    obj(new T.TorusGeometry(r, 0.014, 6, 98, stop * 2), rail, 0, y, 0).rotation.set(pi / 2, 0, pi / 2 - stop)
   for (let j = -5; j <= 5; j++) {
     let a = (j * stop) / 5
     cy(j % 2 ? rail : reed, r * s(a), 2.697, r * c(a), 0.014, 0.394)
@@ -2100,12 +2263,16 @@ function joinPod(p, a, r, D, B, bath, name) {
   const ring = (u, outer) => [5.3 * s(entryOffset + (u * pi) / 32), 5.3 * c(entryOffset + (u * pi) / 32)]
   const podEnd = (u, R) => [B * R * s(u * arc), D - B * R * c(u * arc)]
   const mix = (v, w, f) => [v[0] + (w[0] - v[0]) * f, v[1] + (w[1] - v[1]) * f]
-  const surface = (fn, n, m, mat, slot = 0) => {
+  const surface = (fn, n, m, mat, slot = 0, reverse = false) => {
     let g = new T.PlaneGeometry(1, 1, n, m),
       pos = g.attributes.position
     for (let i = 0; i < pos.count; i++) {
       let [x, z, y] = fn(pos.getX(i) + 0.5, pos.getY(i) + 0.5)
       pos.setXYZ(i, x, y, z)
+    }
+    if (reverse) {
+      const ids = g.index.array
+      for (let i = 0; i < ids.length; i += 3) [ids[i], ids[i + 1]] = [ids[i + 1], ids[i]]
     }
     g.computeVertexNormals()
     let uv = g.attributes.uv,
@@ -2130,21 +2297,49 @@ function joinPod(p, a, r, D, B, bath, name) {
     5.3 * s(entryOffset + sign * (pi / 32 + side * 0.028)),
     5.3 * c(entryOffset + sign * (pi / 32 + side * 0.028)),
   ]
+  // Hermite returns share a tangent with the shell reveal and the pod at each end.
+  function returnPoint(sign, side, t) {
+    const entry = start(sign, side),
+      exit = podEnd(sign, r - 0.05 + 0.1 * side)
+    const angle = entryOffset + sign * (pi / 32 + side * 0.028)
+    const reach = (exit[1] - entry[1]) * 0.68
+    const pt = mix(entry, exit, t * t * (3 - 2 * t))
+    const a = reach * t * (1 - t) ** 2,
+      b = -reach * t * t * (1 - t)
+    return [pt[0] + a * s(angle) + b * sign * c(arc), pt[1] + a * c(angle) + b * s(arc)]
+  }
   for (let sign of [-1, 1]) {
-    let gap = (along, side) => mix(start(sign, side), podEnd(sign, r - 0.05 + 0.1 * side), along)
+    const gap = (t, side) => returnPoint(sign, side, t)
     for (let side of [0, 1]) {
-      surface((u, v) => [...gap(u, side), v * (side ? 2.892 : 2.295)], 12, 23, earth)
+      surface(
+        (u, v) => [...gap(u, side), v * (side ? 2.892 : 2.29)],
+        24,
+        8,
+        earth,
+        0,
+        side ? sign > 0 : sign < 0,
+      )
     }
-    surface((u, v) => [...gap(u, v), 2.892], 10, 2, earth)
     surface((u, v) => [...podEnd(sign, r - 0.05 + 0.1 * u), 2.5 + v * 0.392], 2, 6, earth)
     const foot = gap(0.5, 0)
     block(foot[0], foot[1], 0.045, Math.abs(gap(1, 0)[1] - gap(0, 0)[1]))
   }
   // The end of the ceiling follows the circular pod instead of extending into its room.
-  const bridge = (u, v) => mix(ring(u * 2 - 1), podEnd(u * 2 - 1, r - 0.05 + 0.1 * v), v)
-  surface((u, v) => [...mix(ring(u * 2 - 1), podEnd(u * 2 - 1, r - 0.05), v), 2.295], 24, 7, earth)
-  surface((u, v) => [...mix(ring(u * 2 - 1), podEnd(u * 2 - 1, r + 0.05), v), 2.892], 24, 7, earth)
-  surface((u, v) => [...podEnd(u * 2 - 1, r - 0.05), 2.295 + v * 0.597], 24, 10, earth)
+  const bridge = (u, v, side) => {
+    const curve = (t) => mix(start(t, side), podEnd(t, r - 0.05 + side * 0.1), v)
+    const mid = curve(2 * u - 1)
+    for (const sign of [-1, 1]) {
+      const end = curve(sign),
+        edge = returnPoint(sign, side, v)
+      const weight = sign > 0 ? u : 1 - u
+      mid[0] += weight * (edge[0] - end[0])
+      mid[1] += weight * (edge[1] - end[1])
+    }
+    return mid
+  }
+  surface((u, v) => [...bridge(u, v, 0), 2.29], 24, 24, earth)
+  surface((u, v) => [...bridge(u, v, 1), 2.892], 24, 24, earth, 0, true)
+  surface((u, v) => [...podEnd(u * 2 - 1, r - 0.05), 2.29 + v * 0.602], 24, 10, earth)
   surface((u, v) => [...ring(u * 2 - 1), 2.85 + v * 0.042], 24, 1, earth)
   surface(
     (u, v) => [...mix(ring(u * 2 - 1), podEnd(u * 2 - 1, r + 0.05), v), 0.001 + v * 0.004],
@@ -2152,6 +2347,7 @@ function joinPod(p, a, r, D, B, bath, name) {
     6,
     floor,
     3,
+    true,
   )
   parent = S
   group(a + entryOffset)
@@ -2163,7 +2359,7 @@ function joinPod(p, a, r, D, B, bath, name) {
 }
 
 const facades = []
-function separateExterior(o, offset) {
+function separateExterior(o, offset, removeCaps = false) {
   const g = o.geometry,
     front = g.groups[4],
     ids = g.index.array
@@ -2185,7 +2381,8 @@ function separateExterior(o, offset) {
       1,
     ),
   )
-  g.setIndex([...ids.slice(0, front.start), ...ids.slice(front.start + front.count)])
+  const first = removeCaps ? g.groups[2].start : 0
+  g.setIndex([...ids.slice(first, front.start), ...ids.slice(front.start + front.count)])
   g.clearGroups()
   const exterior = o.clone()
   exterior.geometry = geo
@@ -2223,7 +2420,8 @@ function pod(a, r, D, name) {
       for (let k = 0; k < 8; k++)
         box(glass, 0, h + 0.08 + (k * (2.2 - h)) / 8, r, w, (2.28 - h) / 8, 0.012).rotation.x = 0.39
     } else makeWall(0, r, w, 0.1, 2.5)
-    separateExterior(wallParts.at(-1), t * r * B * K)
+    const atEntry = abs(pi - abs(t) - podAngle(r) - pi / 32) < 1e-5
+    separateExterior(wallParts.at(-1), t * r * B * K, atEntry)
     parent = p
   }
   parent = roof
@@ -2622,7 +2820,7 @@ function shadeFrame(angle, offset, width, length) {
 }
 shadeFrame(pi, 0, 4.24, 2.39)
 shadeFrame(0, 0, 4.24, 2.39)
-for (let side of [-1, 1]) shadeFrame((side * pi) / 2, -1.375, 3.002, 1.772)
+for (let side of [-1, 1]) shadeFrame((side * pi) / 2, -1.55, 2.66, 1.772)
 // Woven welcome mats just beyond the four sliding tracks.
 const welcome = canvasMap(1024, 448, (g, w, h) => {
   g.fillStyle = '#966237'
@@ -2802,8 +3000,7 @@ grab('Solar terrace grill', () => {
     cy(graphite, x, 0.906, 0.517, 0.066, 0.069).rotation.x = pi / 2
     box(satin, x, 0.947, 0.553, 0.006, 0.023, 0.007)
   }
-  for (let i = -24; i <= 24; i++)
-    beam(satin, [i * 0.031, 1.049, -0.349], [i * 0.031, 1.049, 0.377], 0.007)
+  for (let i = -24; i <= 24; i++) beam(satin, [i * 0.031, 1.049, -0.349], [i * 0.031, 1.049, 0.377], 0.007)
   for (let i of [-1, 1]) beam(metalDark, [-0.79, 1.045, 0.29 * i], [0.79, 1.045, 0.29 * i], 0.011)
   const lid = group(0, 0, -0.388)
   lid.position.y = 1.012
@@ -2848,6 +3045,7 @@ parent = S
     vertexColors: true,
   })
   function flush() {
+    if (!indices.length) return
     let g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(v, 3))
     g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
@@ -2900,8 +3098,7 @@ parent = S
     for (let j = 0; j <= k; j++) {
       let f = j / k
       let q = offset(p, angle, span * f, f * rise + hump * 4 * f * (1 - f))
-      const w =
-        width * (0.002 + Math.pow(Math.max(0, s(pi * f)), 0.83)) * (1 + 0.084 * s(12 * f + twist * 5))
+      const w = width * (0.002 + Math.pow(Math.max(0, s(pi * f)), 0.83)) * (1 + 0.084 * s(12 * f + twist * 5))
       let t = 0.5 + f * 0.54
       point(offset(q, angle + pi / 2, -w, -w * (0.32 - twist)), col(tone, t))
       point(offset(q, angle + pi / 2, w, -w * (0.32 + twist)), col(tone, t * 0.91))
@@ -3055,14 +3252,19 @@ parent = S
         herb(at, 0.386 + 0.27 * rand(), true, pick(flowerTones))
         if (i % 2 === 0)
           herb(offset(center, t, rr + 1.22), 0.66 + 0.6 * rand(), false, i % 4 ? 0 : flowerTones[j])
+        if (i % 8 === 7) flush()
       }
+      flush()
     }
     for (let d of [-1, 1]) {
       let t = a + d * 0.51
       orchard(radial(t, 10.12 + rand() * 0.52), 3.38 + rand() * 1.48, (j + (d > 0 ? 1 : 0)) % 3)
+      flush()
       palm(radial(a + d * 0.249, 11.24 + rand() * 1.2), 4.63 + rand() * 2.36)
+      flush()
     }
     orchard(radial(a + 0.813, 11.567), 4.78, (j + 2) % 3)
+    flush()
     for (let h = 0; h < 12; h++)
       herb(
         radial(a + 0.72 + (h - 6) * 0.058, 8.74 + rand() * 0.68),
@@ -3070,6 +3272,7 @@ parent = S
         false,
         h % 3 ? 0 : pick(flowerTones),
       )
+    flush()
     // A drifting edge of smaller flowers in front of the tall planting.
     for (let sideSign of [-1, 1]) {
       let band = pick([0xec4788, 0xff7145, 0xffba3f, 0xffe0c1])
@@ -3090,6 +3293,7 @@ parent = S
             rand() - 0.5,
           )
         bloom(at, u + 0.55, 0.28 + rand() * 0.17, band)
+        if (q % 12 === 11) flush()
       }
     }
     flush()
@@ -3115,12 +3319,6 @@ for (let bb of blocks) {
   let [x, z, w, d, t] = bb
   let o = (bb.pad = obj(new T.PlaneGeometry(w * 2 + 0.76, d * 2 + 0.76), shade, x, 0.021, z))
   o.rotation.set(-pi / 2, t, 0, 'YXZ')
-}
-for (let j = 0; j < 4; j++) {
-  group((j * pi) / 2)
-  tag(legacy, box(earth, 0, 3.08, 1.4 * A, 1.35 * A, 0.9, 0.14))
-  tag(legacy, box(wood, 0, 2.63, 1.4 * A, 1.34 * A, 0.09, 0.18))
-  parent = S
 }
 let night = false
 function lights() {
@@ -3174,6 +3372,8 @@ spots.push(
   ['Orchard', 2.9, 8.28, -1.13, 0.052],
   ['Garden kitchen', 0.06, -9.259, pi, 0.046],
   ['Patio shades', -0.184, 9.272, 0.03, -0.018],
+  ['West bedroom door', -1.47, 0, pi / 2, 0.054],
+  ['East bedroom door', 1.47, 0, -pi / 2, 0.054],
 )
 let x,
   z,
@@ -3215,6 +3415,7 @@ function orbitUI(dt) {
   $('meters').value = dist.toFixed(1) + ' m'
 }
 function go(m = 'walk') {
+  releaseInput()
   if ([4, 5].includes($('rooms').selectedIndex)) {
     $('bedRoom').value = $('rooms').selectedIndex - 4
     syncSuite()
@@ -3234,11 +3435,7 @@ function go(m = 'walk') {
   pitch = m == 'walk' ? (spots[$('rooms').selectedIndex][4] ?? 0.02) : m == 'plan' ? 1.18 : 0.5
   pan.set(0, 0, 0)
   dist =
-    m == 'top'
-      ? 30 / Math.min(1, C.aspect)
-      : m == 'orbit'
-        ? 30 / Math.max(0.36, Math.min(1, C.aspect))
-        : 24
+    m == 'top' ? 30 / Math.min(1, C.aspect) : m == 'orbit' ? 30 / Math.max(0.36, Math.min(1, C.aspect)) : 24
   if (m != 'walk') yaw = 0
   C.fov =
     mode == 'walk'
@@ -3258,20 +3455,65 @@ $('reset').onclick = () => {
 }
 $('full').onclick = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-onkeydown = (e) => {
-  keys[e.key.toLowerCase()] = 1
-  if (e.key == 'r') $('reset').click()
+const el = R.domElement
+el.tabIndex = -1
+el.setAttribute('aria-label', 'House walkthrough')
+function focusView() {
+  el.focus({ preventScroll: true })
 }
-onkeyup = (e) => (keys[e.key.toLowerCase()] = 0)
-onblur = () => (keys = {})
-for (let b of document.querySelectorAll('[data-k]')) {
+function releaseInput() {
+  keys = {}
+  if (drag && el.hasPointerCapture(drag.id)) el.releasePointerCapture(drag.id)
+  releaseDrag()
+  if (spinning) spin(false)
+}
+const inputTarget = (target) =>
+  target?.isContentEditable || target?.matches?.('input, textarea, select, [role="slider"]')
+const navigationKey = (e) => {
+  const code = e.code || ''
+  if (/^Key[WASDQER]$/.test(code)) return code.slice(3).toLowerCase()
+  return e.key.toLowerCase()
+}
+// Always release the physical key, even when a menu, modifier or another widget
+// took focus between keydown and keyup. Repeats cannot restart a cancelled walk.
+window.addEventListener(
+  'keyup',
+  (e) => {
+    delete keys[navigationKey(e)]
+  },
+  true,
+)
+for (const event of ['blur', 'pagehide']) window.addEventListener(event, releaseInput)
+document.addEventListener('visibilitychange', releaseInput)
+document.addEventListener('focusin', (e) => {
+  if (e.target !== el && !e.target.matches('[data-k], #spin')) releaseInput()
+})
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (e.target !== el && !e.target.closest('[data-k], #spin')) releaseInput()
+  },
+  true,
+)
+document.addEventListener('change', (e) => {
+  if (e.target.tagName === 'SELECT') {
+    releaseInput()
+    focusView()
+  }
+})
+for (const b of document.querySelectorAll('[data-k]')) {
   b.onpointerdown = (e) => {
+    e.preventDefault()
     b.setPointerCapture(e.pointerId)
     keys[b.dataset.k] = 1
   }
-  b.onlostpointercapture = () => (keys[b.dataset.k] = 0)
+  b.onlostpointercapture =
+    b.onpointerup =
+    b.onpointercancel =
+      () => {
+        delete keys[b.dataset.k]
+      }
 }
-let el = R.domElement
 el.onwheel = (e) => {
   e.preventDefault()
   if (testing) {
@@ -3284,13 +3526,10 @@ el.onwheel = (e) => {
     onresize()
   } else dist = T.MathUtils.clamp(dist + e.deltaY * 0.016, 3, 75)
 }
-let apertures = true
 function free(x, z) {
-  if (apertures) {
-    let d = Math.min(Math.abs(x), Math.abs(z)),
-      a = Math.max(Math.abs(x), Math.abs(z))
-    if (Math.abs(a - 1.43 * A) < 0.177 && d > 0.235 && d < 1.23) return false
-  }
+  const d = mn(abs(x), abs(z)),
+    a = mx(abs(x), abs(z))
+  if (abs(a - cardinal) < 0.19 && d > 0.222 && d < 1.25) return false
   return (
     Math.hypot(x, z) < 10 &&
     !blocks.some(
@@ -3342,9 +3581,7 @@ window.check = () => [
   x,
   z,
   free(x, z),
-  Array.from({ length: 16 }, (_, i) => (free(x + 0.1 * i * s(yaw), z + 0.1 * i * c(yaw)) ? 1 : 0)).join(
-    '',
-  ),
+  Array.from({ length: 16 }, (_, i) => (free(x + 0.1 * i * s(yaw), z + 0.1 * i * c(yaw)) ? 1 : 0)).join(''),
 ]
 const composer = new EffectComposer(R)
 composer.addPass(new RenderPass(S, C))
@@ -3438,7 +3675,6 @@ function noticeSafe(i) {
 function setLook(i) {
   noticeSafe(i)
   grade = i
-  apertures = i > 0
   $('look').selectedIndex = i
   legacy.forEach((o) => (o.visible = i === 0))
   forms.forEach((o) => (o.visible = i > 0))
@@ -3468,7 +3704,15 @@ $('light').onclick = () => {
 }
 $('look').onchange = (e) => setLook(e.target.selectedIndex)
 window.addEventListener('keydown', (e) => {
-  if (!testing && /^[1-5]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  if (
+    !inputTarget(e.target) &&
+    !e.repeat &&
+    !testing &&
+    /^[1-5]$/.test(e.key) &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey
+  ) {
     e.preventDefault()
     setLook(Number(e.key) - 1)
   }
@@ -3565,11 +3809,13 @@ function project(o, i) {
       v = a.z * K
     if (![1, 3, 8].includes(i)) {
       let face = g.attributes.normal
-      let edgeFace = o.userData.curve
-        ? Math.abs(face.getX(j)) > 0.8
-        : o.scale.x > o.scale.z
+      let edgeFace = o.userData.roundedReturn
+        ? false
+        : o.userData.curve
           ? Math.abs(face.getX(j)) > 0.8
-          : Math.abs(face.getZ(j)) > 0.8
+          : o.scale.x > o.scale.z
+            ? Math.abs(face.getX(j)) > 0.8
+            : Math.abs(face.getZ(j)) > 0.8
       if (edgeFace) {
         u = o.scale.x > o.scale.z ? p.getZ(j) * o.scale.z * K : p.getX(j) * o.scale.x * K
       } else if (o.userData.curve) {
@@ -3621,7 +3867,8 @@ S.traverse((o) => {
   parts[i].push(o)
   o.userData.surface = i
 })
-let skin = []
+let skin = [],
+  atriumTimber
 function refresh(i) {
   let old = skin[i],
     m = surface(...scheme[i])
@@ -3630,9 +3877,14 @@ function refresh(i) {
   if ([5, 6, 7].includes(i)) m.side = T.DoubleSide
   if ([0, 3].includes(i)) m.side = T.DoubleSide
   skin[i] = m
+  if (i === 5) {
+    atriumTimber?.dispose()
+    atriumTimber = m.clone()
+    atriumTimber.color.multiplyScalar(0.68)
+  }
   for (let o of parts[i]) {
     o.customDepthMaterial = undefined
-    o.material = m
+    o.material = o.userData.atriumWood ? atriumTimber : m
     if (o.geometry.attributes.rim && [0, 4].includes(i))
       relief(o, mineral ? recipe : { ...recipe, method: 0 }, 1 / K)
   }
@@ -3712,11 +3964,7 @@ function paint(i, n) {
   o.customDepthMaterial = undefined
   o.material = n ? finishes[n] : skin[index]
   if (o.geometry.attributes.rim && index === 0)
-    relief(
-      o,
-      o.material.userData.mineral ? (n ? standardMix() : recipe) : { ...recipe, method: 0 },
-      1 / K,
-    )
+    relief(o, o.material.userData.mineral ? (n ? standardMix() : recipe) : { ...recipe, method: 0 }, 1 / K)
   wallState[i] = n
 }
 function color(n) {
@@ -3966,6 +4214,7 @@ let rotatingObject = null
 el.oncontextmenu = (e) => e.preventDefault()
 el.onpointerdown = (e) => {
   if (!e.isPrimary) return
+  focusView()
   if (!testing && !editing && padAction(e)) return
   el.setPointerCapture(e.pointerId)
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId, lab: testing }
@@ -4035,9 +4284,20 @@ function releaseDrag() {
   drag = null
 }
 el.onlostpointercapture = el.onpointercancel = el.onpointerup = releaseDrag
-window.addEventListener('blur', releaseDrag)
-let kd = onkeydown
-onkeydown = (e) => {
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') releaseInput()
+  if (e.defaultPrevented || e.isComposing) return
+  if (inputTarget(e.target)) {
+    // Range and colour pickers use arrows but have no letter shortcuts.
+    if (!e.target.matches('input[type="range"], input[type="color"]') || !/^[wasdqe]$/i.test(e.key)) return
+    focusView()
+  }
+  if (e.metaKey || e.altKey || e.ctrlKey) {
+    releaseInput()
+    return
+  }
+  const a = navigationKey(e)
+  if (a !== 'escape' && !/^(w|a|s|d|q|e|r|arrow(up|down|left|right))$/.test(a)) return
   if (testing) {
     if (e.key === 'Escape') leaveBench()
     return
@@ -4047,8 +4307,7 @@ onkeydown = (e) => {
     return
   }
   if (editing && chosen) {
-    let a = e.key.toLowerCase(),
-      r = chosen.root
+    let r = chosen.root
     if (a == 'q' || a == 'e') {
       if (!e.repeat) turn(a == 'q' ? pi / 12 : -pi / 12)
       return
@@ -4065,8 +4324,12 @@ onkeydown = (e) => {
       return
     }
   }
-  kd(e)
-}
+  if (a === 'escape') return
+  e.preventDefault()
+  if (e.repeat) return
+  if (a === 'r') $('reset').click()
+  else keys[a] = 1
+})
 const guide = { texture: null }
 const filter = new FullScreenQuad(
   new T.ShaderMaterial({
@@ -4245,7 +4508,10 @@ for (let evt of ['keydown', 'pointerdown', 'wheel', 'resize'])
   )
 const fast = () => {
   let low = $('quality').selectedIndex === 1
-  R.setPixelRatio(low ? 0.85 : Math.min(devicePixelRatio, 1.45))
+  R.setPixelRatio(low ? 0.85 : Math.min(devicePixelRatio, 1.45, 2200 / innerWidth))
+  lastGPU = null
+  lastTick = performance.now()
+  frames = 0
   composer.setPixelRatio(R.getPixelRatio())
   ao.enabled = aaStudio.enabled = !low
   for (let m of reflections) m.getRenderTarget().setSize(low ? 320 : 768, low ? 320 : 768)
@@ -4317,8 +4583,7 @@ function volumeWorker() {
       for (let i = 0; i < p.length; i += 3) {
         for (let j = 0; j < 3; j++)
           v[i + j] =
-            (p[i] * m[j] + p[i + 1] * m[j + 4] + p[i + 2] * m[j + 8] + m[j + 12]) * 15 +
-            (j == 1 ? 6 : n / 2)
+            (p[i] * m[j] + p[i + 1] * m[j + 4] + p[i + 2] * m[j + 8] + m[j + 12]) * 15 + (j == 1 ? 6 : n / 2)
       }
       for (let i = 0; i < (idx ? idx.length : p.length / 3); i += 3) {
         let a = idx ? idx[i] * 3 : i * 3,
@@ -4632,6 +4897,17 @@ function marchWorld() {
   marcher.render(R)
 }
 
+const detail = createViewDetail(S, blockers, archGeo, makeArch)
+let detailText = ''
+function displayDetail() {
+  if ($('viewStats').hidden) return
+  $('viewStats').textContent = still ? 'Path tracing · full scene' : detailText
+}
+$('speed').onclick = () => {
+  $('viewStats').hidden = !$('viewStats').hidden
+  $('speed').setAttribute('aria-expanded', String(!$('viewStats').hidden))
+  displayDetail()
+}
 function draw() {
   R.getDrawingBufferSize(cine.uniforms.texel.value)
   cine.uniforms.texel.value.set(1 / cine.uniforms.texel.value.x, 1 / cine.uniforms.texel.value.y)
@@ -4651,11 +4927,58 @@ function draw() {
     zone.box.max.y *= K
     zone.box.expandByScalar(0.019)
   }
+  // Never hide off-camera shadow casters, reflections, or geometry needed by
+  // a distance-field bake. Swaps live only for the colour and AO passes.
+  const adaptive =
+    $('quality').value !== 'Studio' &&
+    grade < 4 &&
+    !R.shadowMap.needsUpdate &&
+    !reflections.some((m) => m.visible)
+  const auto = R.info.autoReset,
+    updateWorld = S.matrixWorldAutoUpdate
+  R.info.autoReset = false
+  R.info.reset()
   startMeter()
   try {
+    if (adaptive) {
+      S.updateMatrixWorld()
+      S.matrixWorldAutoUpdate = false
+      detail.prepare(C)
+    }
     if (grade === 4) marchWorld()
     else composer.render()
+    if (frames === 0 || !detailText) {
+      const { skipped, reduced, near, outside } = detail.stats
+      const { triangles, calls } = R.info.render
+      const label = adaptive
+        ? 'Full detail within ' +
+          near.toFixed(1) +
+          ' m · ' +
+          reduced +
+          ' simplified · ' +
+          skipped +
+          ' occluded' +
+          '\n' +
+          outside.toLocaleString() +
+          ' outside view'
+        : grade === 4
+          ? 'Scene distance field'
+          : 'Full scene detail'
+      detailText =
+        label +
+        '\n' +
+        (triangles / 1e6).toFixed(2) +
+        'M triangles · ' +
+        calls.toLocaleString() +
+        ' calls per frame'
+      displayDetail()
+    }
   } finally {
+    if (adaptive) {
+      detail.restore()
+      S.matrixWorldAutoUpdate = updateWorld
+    }
+    R.info.autoReset = auto
     endMeter()
   }
   capture()
@@ -5247,12 +5570,13 @@ float reliefAt(vec2 p,vec2 dx,vec2 dy){
   }
   function pause() {
     pausedByLab = true
-    Object.keys(keys).forEach((k) => (keys[k] = 0))
+    releaseInput()
   }
   window.addEventListener('message', async (e) => {
     if (e.source !== window.parent || e.origin !== location.origin) return
     if (e.data === 'earth.original') {
       pausedByLab = false
+      focusView()
       transmit('earth.applied')
       return
     }
@@ -5331,6 +5655,7 @@ float reliefAt(vec2 p,vec2 dx,vec2 dy){
       frames = 0
       pausedByLab = false
       window.focus()
+      focusView()
       requestAnimationFrame(() => transmit('earth.applied'))
     } catch (err) {
       console.error(err)
@@ -5404,14 +5729,14 @@ R.setAnimationLoop(() => {
     let u = x * s(a) + z * c(a),
       v = x * c(a) - z * s(a),
       open = mode == 'walk' && Math.abs(u - 5.1) < 1.21 && Math.abs(v) < 0.79
-    door.position.x += ((open ? -1.04 / B : 0) - door.position.x) * 0.23
+    const target = open ? -1.04 / B : 0
+    door.position.x += (target - door.position.x) * 0.23
+    if (door.position.x !== target && abs(door.position.x - target) < 0.008) {
+      door.position.x = target
+      R.shadowMap.needsUpdate = true
+    }
   }
-  for (let slide of screens) {
-    let { i, leaf, dir } = slide
-    let open = mode != 'walk' || (Math.abs(x * i - (1.43 * A + 0.165)) < 1.24 && Math.abs(z) < 0.91)
-    slide.travel += ((open ? 1 : 0) - slide.travel) * 0.22
-    leaf.position.x = dir * (0.243 + 0.5 * slide.travel)
-  }
+  swingDoors((dt * K) / 1.8)
   for (let f of fans) f.rotation.y = clock.elapsedTime * 0.87
   for (let { a, w, z: r, sign, panel } of sliders) {
     let across = Math.abs(x * c(a) - z * s(a)),

@@ -9,6 +9,7 @@ A walkable, circular earth house and a working lab for comparing plaster finishe
 ## Explore
 
 - Open `/` for the main walkthrough. Drag to look around, use WASD to move, and Q or E to turn. Select **Wall detail** for a close view of the arch.
+- Choose **East bedroom door** or **West bedroom door** and walk forward to open the arched leaf. Click the FPS reading for live geometry statistics. Switch between **Auto** and **Studio** to compare camera-based detail at the same resolution.
 - Open `/lab` to compare finishes and save them. **Apply to house** sends the selected side to the walkthrough. Choose **GPU** to time each side separately.
 - Open `/gallery` for still views on devices without WebGL 2.
 
@@ -36,6 +37,7 @@ Use Node 22 and npm. Install with `npm ci` and run `npm run dev`. Open [the loca
 
 - `src/start.js` starts the house or the lab and defers the second scene until needed.
 - `src/house.js` contains the scene, camera controls, editing, surfaces and household simulation.
+- `src/view-detail.js` limits distant mesh detail and skips fully hidden geometry during the live view. Run `node --test` to check visibility and detail switching.
 - `src/lab.js` contains the wall geometry, shaders, comparison, presets and measurements.
 - `src/*-assets.json` lists content-addressed files in `public/assets`.
 
