@@ -79,10 +79,17 @@ canvas{display:block;position:absolute;inset:0;touch-action:none;cursor:grab}can
 @media(max-width:560px){#building #backLab{display:none}#building:has(#openStatus:not([hidden])) #backLab{display:block}}
 @media(max-width:850px){#actions{position:sticky;bottom:0;background:#f6f5ee;z-index:4;align-items:center}#params{padding-bottom:20px}}
 @media(max-width:500px){#params{padding-bottom:12px}#actions{grid-template-columns:1fr 1fr 1fr 1fr;gap:3px;padding:5px}#actions button{font-size:11px;padding:6px 2px}}
+#category{font-weight:600;color:var(--ink);margin:5px 0 10px;background-color:#ecebdc}
+#strip button[hidden]{display:none!important}
+#strip{grid-template-columns:repeat(var(--count,8),minmax(81px,1fr));width:min(calc(var(--count,8) * 118px),calc(100% - 34px))}
 </style></head>
 <body><aside><div class="brand"><i class="mark"></i><div>AKWAABA<small>Material studies</small></div></div>
 <div id="params">
-<div class="row"><div class="kicker">01 &nbsp;/&nbsp; Painted earth</div><output id="fps"></output></div>
+<div class="row"><div class="kicker"><label for="category" class="kicker">Material</label></div><output id="fps"></output></div>
+<select id="category" aria-label="Material category">
+<option value="wall">Walls · Painted earth</option><option value="wood">Wood</option>
+<option value="glass">Glass</option><option value="bamboo">Bamboo</option>
+<option value="furniture">Furniture · Upholstery</option><option value="floor">Floors</option></select>
 <h1 id="name">White earth</h1>
 <p id="description"></p>
 <div id="targetBar" hidden><div class="sideSwitch"><button id="toLeft">Edit left</button><button id="toRight">Edit right</button></div><button id="copySide" title="Replace the other side with a copy of this finish">Copy →</button></div>
@@ -106,7 +113,7 @@ canvas{display:block;position:absolute;inset:0;touch-action:none;cursor:grab}can
 <div id="meter" hidden><div class="row"><strong>Performance</strong><button id="dismiss">×</button></div>
 <div id="scope"></div><div id="stats"></div><div id="cost"></div><p id="score"></p><button id="runTest">Measure for 5 seconds</button> <button id="runPair" hidden>Test left &amp; right separately</button><div id="pairResults" hidden></div><details id="perfNotes"><summary>Quality &amp; performance</summary><div id="perfList"></div></details></div>
 <dialog id="shelf"><div class="row"><strong>Saved setups</strong><button id="doneSet">Close</button></div>
-<p>Each save keeps both designs, all eight finishes on each side, lighting and camera. The active finish also appears under My finishes on either side. Use the star to select the finish that opens with the house.</p><p id="transferInfo"></p>
+<p>Each save keeps both designs, the material settings on each side, lighting and camera. The active finish also appears under My finishes on either side. Use the star to select the finish that opens with the house.</p><p id="transferInfo"></p>
 <form id="store" class="row"><input id="setName" maxlength=60 placeholder="Setup name" aria-label="Setup name"></form><label id="pin"><input type=checkbox id="pinNow"> Set as final house finish</label><div class="two"><button form="store">Save &amp; stay</button><button id="viewHouse">Save &amp; view house ↗</button></div><p id="finalLabel"></p><div id="list"></div>
 <button id="export">Export current</button> <button id="import">Import JSON</button><button id="release" hidden>Close walkthrough</button><p id="result" role="status"></p></dialog>
 <div id="notice" role="status" hidden></div><div id="hint">Drag to turn　 ·　 Shift-drag to pan　 ·　 Scroll to zoom</div><div id="strip"></div>

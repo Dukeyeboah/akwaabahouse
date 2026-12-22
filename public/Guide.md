@@ -2,6 +2,26 @@
 
 Open the [walkthrough](/) in a browser with WebGL 2, the [Wall Lab](/lab) to work on a material, or the [gallery](/gallery) to browse renders. The examples [Side light](/Side-light.json), [Satin and cloud](/Satin-and-cloud.json) and [Coarse lime](/Coarse-lime.json) can be saved and imported through **Save & load**. To bring a setup from the offline edition, export it from that edition and import the JSON here. Browser saves are local to this site.
 
+## Bedrooms and bathrooms
+
+Start in the [west bedroom](/?suite=west) or at the [dresser](/?suite=dressing). Drag to look, turn with Q and E, and walk using WASD. The room menu also includes the east suite, closet views and both bathroom doors. Walk toward the dark timber door on the right of each bathroom vanity to reach the toilet. Walk back the same way.
+
+Choose **Edit** to move a wardrobe, dresser or ottoman. In **Bedroom textiles**, the **Bedroom study** options use local variations sampled from the West bedroom image on the editable bedding and rug. You can still change their colours and switch back to the other fabrics. The mirror reflects the scene in Walk mode when you approach it.
+
+## Other material studies
+
+Use **Material** above the finish name. The eight plaster finishes keep their original rendering options. Other materials offer albedo and normal-mapped PBR, independent tint, roughness, grain and texture transforms. Use **Compare** to edit either side. Each category has a separate pair of working finishes.
+
+| Study | Apply to house changes |
+| --- | --- |
+| Wood | Timber furniture, shelving and cabinet fronts |
+| Glass | Glazed doors, high windows and shower screens |
+| Bamboo | Reed supports, ribs and seat frames |
+| Furniture | Lounge sofa and bedroom ottomans |
+| Floors | Main floor and bathroom floors |
+
+The glass study uses refraction. The walkthrough uses a less expensive tinted approximation. The upholstery samples use generated fibre, loop and hide textures. The fur is a surface treatment. Apply a finish from each category in turn to see the combination in the same live house. Save the house layout in Edit to keep the non-plaster overrides together.
+
 ## Try a saved finish
 
 Choose **Save finish**, give the current design a name and select **Save & stay**. In **Compare**, open **Left finish → My finishes** and choose the name. To use a saved design on the right, choose **Edit right → Right finish**. Older named setups appear in both lists too.
@@ -24,10 +44,10 @@ Grain strength goes to 8×, the nominal relief range to 85 mm and texture span f
 
 ## Save, preview and choose a finish
 
-Open **Save & load**. Each named save is a separate snapshot of all eight finishes on each side, rendering choices, transforms, lighting, camera and comparison settings.
+Open **Save & load**. Each named save is a separate snapshot of the settings for all categories on each side, rendering choices, transforms, lighting, camera and comparison settings.
 
 - **Save & stay** keeps working in the lab. The next lab launch restores the last saved or loaded setup.
-- **Save & view house** opens the current finish on the main plaster and upper connectors. The house retains its own lighting, tile and individual wall overrides. Compare sends the active edit side. You can check the destination in the save panel. Both sides are preserved. **Return to wall lab** and **Wall lab** both preserve the experiment. Preview another finish to revisit the same room and viewpoint.
+- **Save & view house** opens the current finish on its matching surfaces. The house retains its own lighting, tile and individual wall overrides. Compare sends the active edit side. You can check the destination in the save panel. Both sides are preserved. **Return to wall lab** and **Wall lab** both preserve the experiment. Preview another finish to revisit the same room and viewpoint.
 - **Set as final house finish** selects what opens in the walkthrough. You can also click the star next to a saved setup. One star is active at a time. Testing another draft leaves the star in place. Clear the star to start the walkthrough with the original finish.
 - **Load** restores a saved experiment. **View** opens it in the house without making a duplicate. The down arrow exports that snapshot. **Export current** downloads your work in progress, and **Import JSON** restores a file. Save after import to add it to this browser.
 - Saves use browser storage for this site. Keep exported JSON files for your finalists before clearing site data, moving folders or changing browsers. If storage is blocked, saving also downloads a JSON copy.

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { swatches, targets } from './finishes.js'
+import { makeStudio, preview } from './samples.js'
 function field(lo, hi, steps, fn) {
   const [nx, ny, nz] = steps.map((n) => n + 1),
     inc = [1, nx, nx * ny],
@@ -11,7 +13,8 @@ function field(lo, hi, steps, fn) {
     tri = []
   for (let z = 0, i = 0; z < nz; z++)
     for (let y = 0; y < ny; y++)
-      for (let x = 0; x < nx; x++) dist[i++] = fn(lo[0] + x * di[0], lo[1] + y * di[1], lo[2] + z * di[2])
+      for (let x = 0; x < nx; x++)
+        dist[i++] = fn(lo[0] + x * di[0], lo[1] + y * di[1], lo[2] + z * di[2])
   let dc = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1]
   for (let z = 0; z < nz - 1; z++)
     for (let y = 0; y < ny - 1; y++)
@@ -419,6 +422,9 @@ const catalogue = [
     note: 'A broken, sandy finish. Try grazing sunlight to see deep shadows around the raised grains.',
   },
 ]
+const wallCount = catalogue.length
+catalogue.push(...swatches)
+const familyIndices = (kind) => catalogue.flatMap((m, i) => (m.kind === kind ? [i] : []))
 for (let v of catalogue)
   Object.assign(v, { angle: 0, scaleX: 1, scaleY: 1, repeatX: 1, repeatY: 1, offsetX: 0, offsetY: 0 })
 const mods = structuredClone(catalogue)
@@ -935,7 +941,8 @@ function sideName(isLeft) {
 function seedLeft(i) {
   if (!seeded.has(i)) {
     leftBank[i] = structuredClone(mods[i])
-    if (leftTech.selectedIndex) leftBank[i].tech = leftTech.selectedIndex - 1
+    if (leftTech.selectedIndex && (!mods[i].kind || leftTech.selectedIndex <= 2))
+      leftBank[i].tech = leftTech.selectedIndex - 1
     seeded.add(i)
   }
 }
@@ -943,6 +950,28 @@ function loadLeftTech() {
   let i = leftIndex(),
     v = sideMaterial(true)
   leftTech.selectedIndex = v.tech === catalogue[i].tech ? 0 : v.tech + 1
+}
+const studio = makeStudio(scene, bank, load, path, bronze, wood, limeStone)
+const historyByKind = new Map()
+function changeKind(kind) {
+  const key = current().kind
+  if (kind === key) return
+  historyByKind.set(key, { chosen, refIndex, drafts })
+  const ids = familyIndices(kind)
+  ;({ chosen, refIndex, drafts } = historyByKind.get(kind) || {
+    chosen: ids[0],
+    refIndex: ids[1],
+    drafts: [null, null],
+  })
+  leftTech.selectedIndex = 0
+  seedLeft(refIndex)
+  loadLeftTech()
+  setView(0)
+  if (benchmark) endTest('Test stopped when the material changed.')
+}
+$('category').onchange = (e) => {
+  changeKind(e.target.value === 'wall' ? undefined : e.target.value)
+  sync()
 }
 function chooseFinish(i) {
   drafts[onLeft() ? 0 : 1] = null
@@ -982,7 +1011,7 @@ $('copySide').onclick = () => {
   notify('Copied · Editing ' + (onLeft() ? 'left' : 'right'))
 }
 function checkedBank(data) {
-  if (!Array.isArray(data) || ![5, catalogue.length].includes(data.length)) throw Error()
+  if (!Array.isArray(data) || ![5, wallCount, catalogue.length].includes(data.length)) throw Error()
   const copy = structuredClone(catalogue)
   for (let [i, c] of copy.entries()) {
     if (i >= data.length) break
@@ -1006,7 +1035,8 @@ function checkedBank(data) {
     ]) {
       if ((k === 'repeatX' || k === 'repeatY') && q[k] === undefined) continue
       if (!Number.isFinite(q[k])) throw Error()
-      c[k] = k === 'tech' ? clamp(Math.round(q[k]), 0, 6) : clamp(q[k], +$(k).min, +$(k).max)
+      c[k] =
+        k === 'tech' ? clamp(Math.round(q[k]), 0, c.kind ? 1 : 6) : clamp(q[k], +$(k).min, +$(k).max)
     }
   }
   return copy
@@ -1033,7 +1063,38 @@ function setView(j) {
     { x: -0.31, y: 1.31, r: 0.46, yaw: 0.34, pitch: 0.06 },
     { x: 0.645, y: 1.576, r: 0.795, yaw: 0.79, pitch: 0.085 },
   ][j]
-  context.visible = j === 0
+  const kind = current().kind
+  if (kind) {
+    const isFloor = kind === 'floor',
+      seat = kind === 'furniture'
+    if (isFloor)
+      view = {
+        x: 0,
+        y: 0.004,
+        r: [Math.max(3.6, (3.6 * h) / w), 1.84, 0.53, 1.56][j],
+        yaw: 0.14,
+        pitch: [0.92, 1.19, 1.25, 0.28][j],
+      }
+    else {
+      view.y = seat ? [0.88, 1.067, 1.05, 1.148][j] : 1.325
+      view.x =
+        j === 0
+          ? 0
+          : j === 3
+            ? seat
+              ? 0.865
+              : kind === 'glass'
+                ? 1.701
+                : kind === 'bamboo'
+                  ? 0.733
+                  : 0.982
+            : -0.27
+      view.r =
+        j === 0 ? Math.max(seat ? 3.43 : 5.24, ((seat ? 3.8 : 5.64) * h) / w) : [0, 1.75, 0.44, 0.87][j]
+      view.pitch = seat ? 0.115 : 0.037
+    }
+  }
+  context.visible = j === 0 && (!kind || kind === 'glass')
   for (let [i, e] of [...$('views').children].entries()) e.classList.toggle('on', i === j)
   invalidate()
 }
@@ -1126,6 +1187,24 @@ control('lights', 'alt', 'Sun height', -15, 90, 1, (n) => n + '°')
 control('lights', 'exp', 'Exposure', 0.1, 5, 0.01, (n) => n.toFixed(2))
 function sync() {
   let obj = current()
+  const ids = familyIndices(obj.kind)
+  $('category').value = obj.kind || 'wall'
+  $('strip').style.setProperty('--count', ids.length)
+  for (const [i, b] of [...$('strip').children].entries()) b.hidden = !ids.includes(i)
+  for (const sel of [$('against'), $('rightFinish')]) {
+    for (const option of sel.options) {
+      if (option.value === 'working') continue
+      const hidden = option.value.startsWith('saved-') ? false : !ids.includes(+option.value)
+      option.hidden = option.disabled = hidden
+    }
+  }
+  for (const sel of [$('tech'), leftTech]) {
+    for (const [i, option] of [...sel.options].entries())
+      option.disabled = option.hidden = !!obj.kind && i > (sel === leftTech ? 2 : 1)
+  }
+  $('relief').parentElement.hidden = !!obj.kind
+  $('cover').previousSibling.firstChild.textContent = obj.kind ? 'Tint strength' : 'Paint coverage'
+  document.querySelector('label[for=tint]').textContent = obj.kind ? 'Tint' : 'Paint'
   let active = drafts[onLeft() ? 0 : 1]
   $('libraryTitle').textContent = comparison ? 'Right finish' : 'Finish'
   $('library').hidden = onLeft()
@@ -1181,7 +1260,13 @@ function sync() {
   $('runPair').hidden = !comparison
   $('runTest').textContent = comparison ? 'Measure split · 5 s' : 'Measure for 5 seconds'
   if (!comparison) $('pairResults').hidden = true
-  $('techInfo').textContent = descriptions[obj.tech]
+  $('techInfo').textContent = obj.kind
+    ? 'In the house · ' +
+      targets[obj.kind] +
+      (obj.kind === 'glass'
+        ? '. The lab shows refraction. The walkthrough uses lighter tinted glass.'
+        : '.')
+    : descriptions[obj.tech]
 
   $('aName').textContent = sideName(true)
   $('bName').textContent = sideName(false)
@@ -1196,12 +1281,16 @@ for (let [i, obj] of catalogue.entries()) {
   let tile = document.createElement('button')
   tile.innerHTML = '<i></i><span><small>0' + (i + 1) + '</small>' + obj.tag + '</span>'
   let sq = tile.firstChild
-  sq.style.backgroundImage = 'url(' + file.scans[obj.map][2] + ')'
+  if (!obj.kind) sq.style.backgroundImage = 'url(' + file.scans[obj.map][2] + ')'
   sq.style.filter = 'sepia(.27) brightness(1.55) contrast(.83)'
   if (i === 3)
     sq.style.backgroundImage =
       'repeating-linear-gradient(178deg,#fff3 0px,#fff1 4px,#0003 5px,#fff0 7px),' +
       sq.style.backgroundImage
+  if (obj.kind) {
+    preview(sq, obj)
+    tile.querySelector('small').textContent = '0' + (1 + familyIndices(obj.kind).indexOf(i))
+  }
   tile.onclick = () => chooseFinish(i)
   $('strip').append(tile)
   $('against').add(new Option(obj.name, i))
@@ -1303,6 +1392,7 @@ function fromLibrary(side, value) {
       return
     }
   }
+  changeKind(catalogue[i].kind)
   drafts[side] = draft
   if (side === 0) {
     refIndex = i
@@ -1332,7 +1422,10 @@ cv.onpointermove = (e) => {
     view.y = clamp(view.y + (dy * 0.72 * view.r) / cv.clientHeight, 0.12, 2.98)
   } else {
     view.yaw = clamp(view.yaw - dx * 0.005, -1.12, 1.12)
-    view.pitch = clamp(view.pitch + dy * 0.004, -0.34, 0.48)
+    view.pitch =
+      current().kind === 'floor'
+        ? clamp(view.pitch + dy * 0.004, 0.11, 1.55)
+        : clamp(view.pitch + dy * 0.004, -0.34, 0.48)
   }
   invalidate()
 }
@@ -1358,7 +1451,8 @@ $('split').onkeydown = (e) => {
 window.onkeydown = (e) => {
   if ($('shelf').open || !$('building').hidden) return
   if (/^[1-8]$/.test(e.key) && !e.metaKey && !e.ctrlKey) {
-    chooseFinish(+e.key - 1)
+    const i = familyIndices(current().kind)[+e.key - 1]
+    if (i !== undefined) chooseFinish(i)
   }
 }
 function download(blob, n) {
@@ -1588,6 +1682,10 @@ function postFinish() {
     host.contentWindow.postMessage('earth.original', location.origin)
     return
   }
+  if (m.kind) {
+    host.contentWindow.postMessage({ kind: 'material.transfer', config: m }, location.origin)
+    return
+  }
   host.contentWindow.postMessage(
     {
       kind: 'earth.transfer',
@@ -1634,7 +1732,7 @@ window.addEventListener('message', (e) => {
   }
 })
 function showHouse(original = false, direct = false) {
-  history.replaceState(null, '', '/')
+  history.replaceState(null, '', '/' + window.suiteQuery)
   document.title = 'Akwaaba House'
   originalView = original
   if (benchmark) endTest('Test stopped for house preview.')
@@ -1652,7 +1750,7 @@ function showHouse(original = false, direct = false) {
   }, 45000)
   if (!host) {
     host = document.createElement('iframe')
-    host.src = '/Walkthrough.html'
+    host.src = '/Walkthrough.html' + window.suiteQuery
     host.title = 'Akwaaba walkthrough'
     host.allowFullscreen = true
     $('building').append(host)
@@ -1781,7 +1879,8 @@ function stats(force = false) {
     [
       'Web assets loaded',
       Math.round(
-        performance.getEntriesByType('resource').reduce((sum, e) => sum + e.encodedBodySize, 0) / 1048576,
+        performance.getEntriesByType('resource').reduce((sum, e) => sum + e.encodedBodySize, 0) /
+          1048576,
       ) + ' MiB · lab',
     ],
   ]
@@ -1916,6 +2015,8 @@ function restore(m) {
     Math.abs(m.view.y) > 10
   )
     throw Error()
+  if (catalogue[m.chosen].kind !== catalogue[m.ref].kind) throw Error()
+  historyByKind.clear()
   drafts = [checkedDraft(m.drafts?.[0], m.ref), checkedDraft(m.drafts?.[1], m.chosen)]
   leftBank = other
   editLeft = m.editLeft === true
@@ -1945,6 +2046,15 @@ function restore(m) {
 // A stationary sun sees the same occluders when only the camera, paint or normal strength changes.
 let shadowKey = ''
 function drawView(i, m = mods[i], tech = m.tech) {
+  studio(m, m === sideMaterial(true) ? 0 : 1)
+  if (m.kind) {
+    wall.visible = points.visible = proxy.visible = false
+    const key = [m.kind, lighting.az, lighting.alt, context.visible].join('|')
+    renderer.shadowMap.needsUpdate = shadowKey !== key
+    renderer.render(scene, camera)
+    shadowKey = key
+    return
+  }
   paint(i, tech, m)
 
   const attributes =

@@ -2,11 +2,14 @@
 
 [Walk through the house](https://akwaabahouse.vercel.app/) · [Open the Wall Lab](https://akwaabahouse.vercel.app/lab) · [Browse the gallery](https://akwaabahouse.vercel.app/gallery)
 
-A walkable, circular earth house and a working lab for comparing plaster finishes. The same material can be tested in the lab and then viewed in the rooms, with the previous camera position preserved.
+A walkable, circular earth house and a working lab for comparing wall, timber, glass, bamboo, upholstery and floor finishes. The same material can be tested in the lab and then viewed in the rooms, with the previous camera position preserved.
 
 ![Skylight and atrium](public/Previews/atelierNewAtrium.jpg)
 
 ## Explore
+
+- [West suite](https://akwaabahouse.vercel.app/?suite=west) · [Dresser and wardrobe](https://akwaabahouse.vercel.app/?suite=dressing) · [Bathroom connection](https://akwaabahouse.vercel.app/?suite=bathroom). Walk in either direction through the new door beside the bathroom vanity.
+- In the material lab, use the material selector above the name. Compare and save either side. Applying multiple categories updates their respective surfaces in the live house.
 
 - Open `/` for the main walkthrough. Drag to look around, use WASD to move, and Q or E to turn. Select **Wall detail** for a close view of the arch.
 - Choose **East bedroom door** or **West bedroom door** and walk forward to open the arched leaf. Click the FPS reading for live geometry statistics. Switch between **Auto** and **Studio** to compare camera-based detail at the same resolution.
