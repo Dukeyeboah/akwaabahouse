@@ -27,7 +27,7 @@ Browser saves stay on that device and site. To move a study, use **Save & load â
 | SDF | A signed distance field tells the renderer how far a point is from the wall. It steps along the viewing direction to find the surface. |
 | Synthetic Gaussian splats | Overlapping soft dots sampled from the model form the image. This mode uses no photographic capture. |
 
-PBR means physically based rendering. Lab SDF and splat previews use Hybrid when applied to the house. The house's separate renderer menu controls how the whole scene is drawn.
+PBR means physically based rendering. Lab SDF and splat previews use Hybrid when applied to the house. The house opens in **4 Â· Cinematic**. Its [five rendering modes](public/Guide.md#house-rendering-modes) control how the whole scene is drawn. Auto, Studio and Fast separately control rendering cost.
 
 ## Run locally
 

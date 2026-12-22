@@ -63,7 +63,20 @@ The central octagon is about 115.4 m² within the plaster faces, up from 57.7 m�
 - Choosing a menu option returns keyboard control to the view. Escape stops movement and auto-orbit.
 - In Edit, drag movable objects. Right-drag or Alt-drag a movable object to rotate it. Q and E rotate the selected object in 15-degree steps. Shift-drag bypasses selection. Click Done to resume normal controls.
 - Select Screened windows to inspect the curved clerestory. Glass · closed shows clear panes. Press it to compare with just the insect screens. This is a visual open/closed comparison. Ventilation has not been simulated.
-- Keys 1 through 5 select PBR, SDF-derived geometry, enhanced lighting, cinematic, or a voxel distance-field view. Studio adds edge smoothing to modes 1–4. Mode 3 is recommended for wall comparisons. The optional Field only view cannot resolve millimetre relief, screens or glass. Progressive path tracing uses a separate material conversion and may differ from the live shader.
+
+## House rendering modes
+
+Use the renderer menu or press 1–5 with the view focused. The house opens in **4 · Cinematic**. Your Wall Lab finish controls the material on the wall. The renderer determines how the whole scene looks.
+
+| Key | Mode | What changes |
+| --- | --- | --- |
+| 1 | PBR | Draws the usual 3D meshes with their material maps and base lighting. |
+| 2 | SDF geometry | Uses sculpted meshes made from distance fields for selected objects. Most architecture is shared with PBR, so some views look identical. |
+| 3 | SDF + lighting | Adds warm accent lights, adjusts daylight and deepens contact shadows. Use this for a neutral comparison before colour grading. |
+| 4 | Cinematic | Adds warmth, contrast, highlight glow, brightness adjustment and subtle shading at the edges. It keeps the same surface detail as mode 3. |
+| 5 | Scene SDF | Traces a distance field of the scene with a PBR guide for detail. Field only shows the underlying grid, which loses fine plaster, screens and glass. |
+
+Try **Wall detail** with **Studio** and switch between 3 and 4. Hybrid relief is strongest up close and fades between about 1.85 and 4.95 metres in the house. The lab uses a tighter lens, detailed geometry and light across the wall that reveals the grain. The house also has an overhanging roof and a wider camera. Applying a finish while in Scene SDF returns to Cinematic. Progressive path tracing is a separate rendering option.
 
 ## Camera detail
 

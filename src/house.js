@@ -3646,7 +3646,15 @@ gl_FragColor=vec4(max(v,0.),1.);
 }`,
 })
 composer.insertPass(cine, 2)
-let grade = 2,
+const defaultLook = 3 // Cinematic, zero-based
+const lookDescriptions = [
+  'PBR · Material maps and base lighting',
+  'SDF geometry · Selected shapes use meshes built from distance fields',
+  'SDF + lighting · Adds accent lights and stronger contact shadows',
+  'Cinematic · Adds warm colour grading, glow and a subtle vignette',
+  'Scene SDF · Traces a 3D distance grid with a detailed PBR guide',
+]
+let grade = defaultLook,
   frames = 0,
   lastTick = performance.now()
 function tick() {
@@ -3676,6 +3684,7 @@ function setLook(i) {
   noticeSafe(i)
   grade = i
   $('look').selectedIndex = i
+  $('look').title = lookDescriptions[i]
   legacy.forEach((o) => (o.visible = i === 0))
   forms.forEach((o) => (o.visible = i > 0))
   lamps.forEach((o) => (o.visible = i >= 2))
@@ -3717,7 +3726,7 @@ window.addEventListener('keydown', (e) => {
     setLook(Number(e.key) - 1)
   }
 })
-setLook(2)
+setLook(defaultLook)
 
 let resize = onresize
 onresize = () => {
@@ -4764,8 +4773,8 @@ function bakeWorld(keyV) {
   worker.onerror = () => {
     notice.hidden = true
     baking = false
-    setLook(2)
-    msg('Volume unavailable. Returned to Hybrid.')
+    setLook(defaultLook)
+    msg('Volume unavailable. Returned to Cinematic.')
   }
   worker.postMessage({ pieces, n: nGrid, h: hGrid })
 }
@@ -5598,7 +5607,7 @@ float reliefAt(vec2 p,vec2 dx,vec2 dy){
       )
         throw Error('Bad material transfer')
       stop()
-      if (grade === 4) setLook(2)
+      if (grade === 4) setLook(defaultLook)
       pausedByLab = true
       let oldSet = textures
       if (stamp !== cfg.map) {
