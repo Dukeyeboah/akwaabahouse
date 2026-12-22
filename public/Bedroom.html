@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#211c16" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23241d17'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f4dfa9'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f4dfa9'/%3E%3C/svg%3E"
+    />
+    <title>West bedroom · Akwaaba Spatial Studies</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --paper: #fff9ec;
+        --gold: #f4dfa9;
+        --glass: rgba(31, 26, 19, 0.87);
+      }
+      body {
+        margin: 0;
+        background: #211c16;
+        color: var(--paper);
+        font:
+          14px system-ui,
+          -apple-system,
+          sans-serif;
+        overflow: hidden;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      main {
+        height: 100dvh;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(#533825, #1e1913 82%);
+      }
+      #view {
+        width: 100%;
+        height: min(100%, 90vw);
+        display: block;
+        touch-action: none;
+        cursor: grab;
+        outline: none;
+      }
+      #view:active {
+        cursor: grabbing;
+      }
+      main::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(180deg, #1f140bb5, transparent 16%, transparent 76%, #160f0acf);
+      }
+      header,
+      footer {
+        position: absolute;
+        z-index: 2;
+        left: 3%;
+        right: 3%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+      }
+      header {
+        top: max(25px, env(safe-area-inset-top));
+      }
+      footer {
+        bottom: max(25px, env(safe-area-inset-bottom));
+        align-items: end;
+      }
+      .brand {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        text-shadow: 0 1px 8px #241407;
+      }
+      .logo {
+        width: 43px;
+        height: 43px;
+        display: grid;
+        place-items: center;
+        border: 1.5px solid;
+        border-radius: 50%;
+      }
+      .logo:before,
+      .logo:after {
+        content: '';
+        grid-area: 1 / 1;
+        width: 26px;
+        height: 26px;
+        border: 1.5px solid;
+        border-radius: 50%;
+      }
+      .logo:after {
+        width: 11px;
+        height: 11px;
+        background: #fff3cf;
+      }
+      .name {
+        font:
+          600 23px Georgia,
+          serif;
+        letter-spacing: 0.16em;
+      }
+      small {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.27em;
+        text-transform: uppercase;
+        margin-top: 5px;
+        font-weight: 600;
+        color: var(--gold);
+      }
+      nav,
+      .tray {
+        padding: 5px;
+        display: flex;
+        gap: 2px;
+        align-items: center;
+        border: 1px solid #fff3;
+        border-radius: 26px;
+        background: var(--glass);
+        box-shadow: 0 5px 24px #21150929;
+        backdrop-filter: blur(16px);
+      }
+      button {
+        font:
+          500 13px system-ui,
+          sans-serif;
+        background: none;
+        border: 0;
+        padding: 0 16px;
+        height: 38px;
+        border-radius: 23px;
+        color: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 2px;
+      }
+      button:enabled:hover {
+        background: #fff2;
+      }
+      button[aria-pressed='true'],
+      button[aria-pressed='true']:hover {
+        background: var(--gold);
+        color: #30261d;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      h1 {
+        font:
+          normal clamp(25px, 3vw, 46px) Georgia,
+          serif;
+        margin: 4px 0;
+      }
+      #description,
+      .summary {
+        line-height: 1.5;
+        text-shadow: 0 1px 7px #180f08;
+      }
+      #description {
+        font-size: 13px;
+      }
+      #status {
+        position: absolute;
+        z-index: 3;
+        top: 43%;
+        background: var(--glass);
+        border: 1px solid #fff3;
+        border-radius: 16px;
+        padding: 16px 23px;
+        text-align: center;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        align-items: end;
+        gap: 12px;
+      }
+      #hint {
+        font-size: 12px;
+        line-height: 1.5;
+        text-shadow: 0 1px 6px #160f09;
+      }
+      #reset,
+      .step {
+        font-size: 20px;
+        line-height: 1;
+        padding: 0;
+        width: 38px;
+      }
+      #tour {
+        padding-inline: 13px;
+      }
+      .sep {
+        height: 19px;
+        border-left: 1px solid #fff3;
+        margin: 0 4px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 880px) {
+        header,
+        footer {
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 10px;
+        }
+        .brand .logo {
+          height: 35px;
+          width: 35px;
+        }
+        .brand .name {
+          font-size: 19px;
+        }
+        .brand small {
+          font-size: 9px;
+        }
+        .actions {
+          align-items: center;
+          gap: 7px;
+        }
+        #description {
+          font-size: 12px;
+        }
+        button {
+          padding-inline: 12px;
+        }
+        .summary small {
+          display: none;
+        }
+        nav,
+        .tray {
+          padding: 4px;
+        }
+        h1 {
+          font-size: 23px;
+        }
+        #hint {
+          font-size: 11px;
+        }
+        header {
+          top: max(14px, env(safe-area-inset-top));
+        }
+        footer {
+          bottom: max(15px, env(safe-area-inset-bottom));
+        }
+      }
+      @media (max-height: 580px) {
+        .brand,
+        .summary,
+        #hint {
+          display: none;
+        }
+        header {
+          top: 10px;
+        }
+        footer {
+          bottom: 10px;
+        }
+        header,
+        footer {
+          justify-content: center;
+        }
+      }
+      @media (max-width: 385px) {
+        button {
+          font-size: 12px;
+          padding-inline: 10px;
+        }
+        #reset,
+        .step {
+          width: 32px;
+        }
+        #hint {
+          letter-spacing: -0.25px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="view"
+        tabindex="0"
+        aria-label="Bedroom reconstruction. Drag sideways to move. Scroll to move closer."
+      ></canvas>
+      <header>
+        <div class="brand">
+          <i class="logo"></i>
+          <div>
+            <div class="name">AKWAABA</div>
+            <small>Bedroom lab</small>
+          </div>
+        </div>
+        <nav aria-label="Rendering method">
+          <button data-mode="reference">Photo</button>
+          <button data-mode="mesh" aria-pressed="true">3D mesh</button>
+          <button data-mode="splats">Splats</button>
+          <button data-mode="depth">Depth</button>
+        </nav>
+      </header>
+      <div id="status" role="status">Preparing the West bedroom…</div>
+      <footer>
+        <div class="summary">
+          <small>01 &nbsp; / &nbsp; Single-view study</small>
+          <h1>West bedroom</h1>
+          <div id="description" aria-live="polite">Two layers · Estimated depth</div>
+        </div>
+        <div class="actions">
+          <div id="hint">
+            Drag to move &nbsp; · &nbsp; Scroll to approach &nbsp; · &nbsp; WASD &nbsp; · &nbsp; Q / E to
+            turn
+          </div>
+          <div class="tray" role="group" aria-label="Camera and layers">
+            <button id="bed" aria-pressed="true">Bed on</button>
+            <span class="sep"></span>
+            <button class="step" id="left" aria-label="Move left">←</button>
+            <button id="tour" aria-pressed="false">Glide</button>
+            <button class="step" id="right" aria-label="Move right">→</button>
+            <span class="sep"></span>
+            <button id="reset" aria-label="Reset view" title="Reset view (R)">↺</button>
+          </div>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="/js/study.js"></script>
+  </body>
+</html>

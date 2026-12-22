@@ -6,6 +6,10 @@ A walkable, circular earth house and a working lab for comparing plaster finishe
 
 ![Skylight and atrium](public/Previews/atelierNewAtrium.jpg)
 
+## Bedroom branch
+
+Open `/bedroom` for the [West bedroom comparison](bedroom/README.md). Compare the source image, textured mesh, splats and depth from one camera. The production links above open the main house.
+
 ## Explore
 
 - Open `/` for the main walkthrough. Drag to look around, use WASD to move, and Q or E to turn. Select **Wall detail** for a close view of the arch.

@@ -6,7 +6,7 @@ import { resolve, extname } from 'node:path'
 mkdirSync('dist', { recursive: true })
 cpSync('public', 'dist', { recursive: true })
 await build({
-  entryPoints: ['src/start.js', 'src/house.js'],
+  entryPoints: { start: 'src/start.js', house: 'src/house.js', study: 'bedroom/study.js' },
   outdir: 'dist/js',
   target: 'es2022',
   bundle: true,
@@ -20,6 +20,7 @@ if (process.argv.includes('--serve')) {
     '/': '/index.html',
     '/lab': '/index.html',
     '/house': '/index.html',
+    '/bedroom': '/Bedroom.html',
     '/gallery': '/Gallery.html',
   }
   const types = {

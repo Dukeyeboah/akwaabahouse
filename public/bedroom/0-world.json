@@ -1,0 +1,27 @@
+{
+  "world_id": "akwaaba-bedroom",
+  "display_name": "Akwaaba West Bedroom",
+  "assets": {
+    "mesh": {},
+    "imagery": {},
+    "splats": {
+      "spz_urls": {
+        "full_res": "0-world-full_res.spz"
+      },
+      "semantics_metadata": {
+        "metric_scale_factor": 1,
+        "ground_plane_offset": 0,
+        "flip_y": false
+      }
+    },
+    "caption": "Local depth projection of the West bedroom with an approximate collider."
+  },
+  "world_marble_url": "",
+  "tags": [
+    "local",
+    "depth"
+  ],
+  "world_prompt": null,
+  "created_at": null,
+  "updated_at": null
+}

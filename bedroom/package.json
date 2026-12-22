@@ -1,0 +1,9 @@
+{
+  "name": "akwaaba-bedroom",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@sparkjsdev/spark": "2.0.0",
+    "three": "0.180.0"
+  }
+}
