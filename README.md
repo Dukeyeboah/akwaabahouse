@@ -1,5 +1,7 @@
 # Akwaaba House
 
+[Walk through the house](https://akwaabahouse.vercel.app/) · [Open the Wall Lab](https://akwaabahouse.vercel.app/lab) · [Browse the gallery](https://akwaabahouse.vercel.app/gallery)
+
 A walkable, circular earth house and a working lab for comparing plaster finishes. The same material can be tested in the lab and then viewed in the rooms, with the previous camera position preserved.
 
 ![Skylight and atrium](public/Previews/atelierNewAtrium.jpg)
