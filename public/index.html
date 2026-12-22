@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.svg"><title>Akwaaba House</title>
+<style>
+*{box-sizing:border-box}body{--dim:#6c705f;--line:#deddd2;--ink:#2e3428;--accent:#526340;background:#f6f5ee;color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;display:grid;grid-template-columns:308px 1fr;height:100dvh;overflow:hidden}
+button,select,input{font:inherit;color:inherit;accent-color:var(--accent)}button,select{cursor:pointer;border:1px solid var(--line);border-radius:7px;background:#fffdf7;padding:9px 11px}button:hover,select:hover{border-color:#848d75}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible{outline:2px solid #b48d4c}button:active{transform:translateY(1px)}
+aside{display:flex;min-height:0;flex-direction:column;border-right:1px solid #2b302518;z-index:4}
+.brand{display:flex;align-items:center;gap:12px;padding:20px 22px;border-bottom:1px solid var(--line);font:19px Georgia;letter-spacing:.15em}
+.mark{height:33px;width:33px;border:1.7px solid;display:grid;place-items:center;border-radius:50%}
+.mark:after{content:'';display:block;border:1.5px solid;border-radius:50%;height:8px;width:8px;box-shadow:0 0 0 4px #f6f5ee,0 0 0 5.6px var(--ink)}
+.brand small{display:block;font:10px system-ui;text-transform:uppercase;letter-spacing:.2em;margin-top:3px;color:var(--dim)}
+#params{overflow:auto;flex:1;padding:21px 22px 12px;scrollbar-width:thin}h1{font:normal 29px Georgia;margin:5px 0 14px;letter-spacing:-.025em}
+.kicker{font-size:10px;letter-spacing:.17em;text-transform:uppercase;font-weight:600;color:var(--dim)}
+label{display:block;font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:6px}.space{margin:12px 0 0}
+hr{border:none;border-top:1px solid var(--line);margin:18px 0}
+input[type=range]{width:100%;margin:8px 0 2px;display:block;height:14px;cursor:pointer}
+output{font-variant-numeric:tabular-nums;color:#626753;font-size:12px}
+#params select{width:100%;margin-top:7px;font-size:13px}
+#params p{font-size:12px;color:var(--dim);line-height:1.45;margin:9px 0}
+#coats{display:flex;gap:6px}#coats button,#tint{padding:0;border-radius:50%;width:26px;height:26px;outline-offset:2px;border:1px solid #0002}#coats .sel{outline:1px solid}
+#tint{background:none;cursor:pointer;overflow:hidden}#tint::-webkit-color-swatch-wrapper{padding:0}#tint::-webkit-color-swatch{border:0}
+#params .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}#params .duo select{padding:8px;font-size:12px}
+#actions{display:flex;gap:8px;border-top:1px solid var(--line);padding:14px 21px}#actions button{font-size:13px;padding:10px}#download{background:var(--ink);color:white;flex:1}#download:hover{background:var(--accent)}
+main{position:relative;min-width:0;min-height:0;background:#b3a78e;isolation:isolate;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#top{position:absolute;left:22px;right:22px;top:21px;display:flex;justify-content:space-between;align-items:start;pointer-events:none;gap:8px}
+.bar{display:flex;padding:4px;background:#22251fdb;box-shadow:0 3px 14px #0001;backdrop-filter:blur(14px);color:#fffcf3;border:1px solid #ffffff2d;border-radius:12px;gap:2px;pointer-events:auto}
+.bar button,.bar select{border:none;background:transparent;color:inherit;white-space:nowrap;font-size:12px;padding:9px 12px}
+.bar button:hover,.bar select:hover{background:#ffffff1c}.bar button.on{background:#f4f3e9;color:#242d1f}.bar option{color:#23281e}
+#strip{position:absolute;left:50%;transform:translateX(-50%);bottom:22px;width:min(740px,calc(100% - 42px));border:1px solid #ffffff30;border-radius:15px;background:#22251fe8;padding:6px;color:#f4f3e9;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;box-shadow:0 8px 24px #1a140c28;backdrop-filter:blur(15px)}
+#strip button{background:transparent;display:flex;align-items:center;color:inherit;gap:9px;text-align:left;font-size:12px;border:none;min-width:0;padding:8px}
+#strip i{display:block;flex:0 0 33px;width:33px;height:40px;border-radius:5px;background-size:cover;box-shadow:inset 0 0 0 1px #0001}
+#strip small{display:block;font-size:10px;opacity:.69;margin-bottom:3px;font-variant-numeric:tabular-nums;letter-spacing:.11em}
+#strip button.on{background:#f8f5e9;color:#20251d}#strip button:not(.on):hover{background:#ffffff1f}
+#hint{position:absolute;bottom:106px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fffdf6;text-shadow:0 1px 4px #191609;font-size:12px;padding:6px 12px;background:#241f183d;border-radius:12px;pointer-events:none}
+#split{position:absolute;inset:0 auto 0 50%;width:26px;transform:translateX(-50%);cursor:ew-resize;background:linear-gradient(90deg,transparent 47%,#fff9e7 48%,#fff9e7 52%,transparent 53%);touch-action:none}
+#split span{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;width:41px;height:41px;background:#fffbef;color:#37382a;font-size:22px;box-shadow:0 2px 8px #0002}
+#split b{position:absolute;top:90px;font:12px system-ui;background:#262621ba;border-radius:12px;white-space:nowrap;padding:6px 12px;color:white}
+#aName{right:26px}#bName{left:26px}
+#loading{position:fixed;z-index:20;inset:0;display:grid;place-content:center;color:#edead9;background:#24291f;font:24px Georgia}
+[hidden]{display:none!important}#comparison{margin-top:11px}
+#params details{margin-top:15px;font-size:12px}summary{cursor:pointer}
+@media(max-width:1120px){body{grid-template-columns:272px 1fr}#strip button{flex-direction:column;gap:5px;text-align:center}#strip small{display:none}#strip i{height:28px;width:100%;flex-basis:28px}#hint{bottom:119px}#top{left:12px;right:12px}.bar button,.bar select{padding:9px 8px}#params{padding:16px 18px}}
+@media(max-width:850px){body{display:flex;flex-direction:column-reverse;height:100dvh}main{flex:1}aside{height:34dvh;overflow:auto;display:block}.brand{display:none}#params{overflow:visible;padding:16px}#params h1{font-size:23px;margin:2px 0 8px}#params label{font-size:12px}#top{top:8px;left:7px;right:7px;flex-wrap:wrap;gap:3px}.bar button,.bar select{padding:7px 6px;font-size:11px}.bar{gap:0;padding:3px}#strip{bottom:8px;width:calc(100% - 14px);padding:3px;gap:0}#strip button{font-size:10px;padding:5px 1px;line-height:1.2;justify-content:center}#strip i{display:none}#hint{display:none}#split b{top:88px;font-size:10px}}
+#meter{position:absolute;top:78px;right:22px;border-radius:15px;background:#20231df2;color:#fffdf1;box-shadow:0 6px 18px #0002;width:min(265px,88%);padding:13px 17px;font-size:12px;z-index:4}#stats{line-height:1.95;font-variant-numeric:tabular-nums;padding:9px 0}#meter button{font:inherit;color:inherit;background:#fff2;border:1px solid #fff3;padding:6px 10px}#dismiss{font-size:18px!important;padding:1px 8px!important}#cost{line-height:1.4;color:#dedacc;margin-bottom:9px}dialog{color:var(--ink);background:#f7f6ee;width:min(475px,95%);padding:20px;border:0;border-radius:17px;max-height:80dvh}dialog::backdrop{background:#14170dcc}dialog strong{font:24px Georgia}dialog p{color:var(--dim);line-height:1.45;font-size:13px}#store input{min-width:0;padding:10px;border:1px solid var(--line);border-radius:7px;flex:1}#list{margin:14px 0}#list div{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}#list button{padding:6px 9px;font-size:12px}#list span{min-width:0;flex:1}#mapping{padding:12px 0;border-block:1px solid var(--line)}#mapping+hr{display:none}#mapping summary{font-size:13px;font-weight:600}#zero{margin-top:12px}#params{scrollbar-width:thin}#comparison{margin-bottom:12px}#comparison select{margin:4px 0 9px}#split span{pointer-events:none}#top{flex-wrap:wrap}#techInfo{font-size:11px!important}
+@media(max-width:850px){#meter{top:86px;max-height:calc(100% - 134px);overflow:auto}#params{padding-top:10px}#strip button{min-height:36px}#top{justify-content:center}} 
+#building{position:fixed;z-index:12;inset:0;background:#22261e;color:white}#building iframe{border:none;width:100%;height:100%}#backLab,#openStatus{position:absolute;z-index:3;bottom:18px;left:12px;background:#f3dfab;color:#2e261a;border-radius:22px}#openStatus{top:45%;bottom:auto;left:50%;transform:translateX(-50%);padding:12px 18px}#store{margin-bottom:10px}.two{display:flex;gap:8px}.two button{flex:1;background:#323b2e;color:white;font-size:13px}#score{color:#e6c886;line-height:1.45}#params{scrollbar-width:thin}#result{color:#974d22}
+@media(max-width:1000px){#backLab{top:auto;bottom:76px;left:auto;right:7px;font-size:11px;padding:6px 10px}}
+#notice{position:absolute;top:20%;left:50%;transform:translateX(-50%);padding:10px 19px;background:#252f22ef;color:white;border-radius:12px;z-index:5;pointer-events:none;overflow-wrap:anywhere}
+#list small,#appliedName{display:block;font-size:11px;opacity:.72;margin-top:4px}#pin{margin-bottom:14px}#finalLabel{font-weight:600;color:#54603e;overflow-wrap:anywhere}#list{max-height:32vh;overflow:auto}#appliedName{max-width:188px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#backLab{border-radius:14px}#shelf{width:min(515px,96%)}#shelf>button{font-size:12px;padding:8px}#shelf button:hover{box-shadow:0 0 0 1px #9fa189}#shelf p:empty{display:none}
+@media(max-width:530px){#list button{padding:6px}#shelf{padding:12px}#appliedName{max-width:132px}#list .row{flex-wrap:wrap}#list span{min-width:100%}}
+#targetBar{position:sticky;top:-22px;background:#f6f5ee;padding:8px 0;z-index:3;display:flex;align-items:center;gap:5px}
+#targetBar button{font-size:12px;line-height:1.28;padding:8px 7px;white-space:nowrap}
+.sideSwitch{display:flex;flex:1;padding:3px;background:#ebeae1;border-radius:10px;gap:3px}
+#targetBar .sideSwitch button{border:0;background:transparent;flex:1}
+#targetBar .sideSwitch button[aria-pressed=true]{background:#3e4937;color:#fffdf4}
+#targetBar+#comparison{margin-top:4px}
+#split b.selected{box-shadow:inset 0 0 0 1px #f9f3d9}
+#scope{padding:6px 0 0;line-height:1.45;color:#f2dfac}
+#meter{max-height:calc(100% - 175px);overflow-y:auto;scrollbar-width:thin}
+#meter #runPair{margin-top:6px}
+#meter #perfNotes{border-top:1px solid #fff3;padding-top:9px;margin-top:12px;line-height:1.5}
+#meter #pairResults{color:#f1d597;line-height:1.6;margin-top:10px;white-space:pre-line}
+#meter #score:empty{display:none}
+#scope,#cost{white-space:pre-line}
+@media(max-width:850px){#targetBar{top:-10px}#meter{max-height:calc(100% - 144px)}}
+
+#name{overflow-wrap:anywhere}#split b{max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+#library{margin:12px 0 4px}#comparison label+label{margin-top:10px}
+#actions{display:grid;grid-template-columns:1fr 1.3fr;gap:6px;padding:11px 15px}
+#actions button{padding:9px 4px;font-size:12px}
+#actions #applyNow{background:var(--ink);color:#fff}
+#actions #download{background:transparent;color:var(--ink)}
+#actions #applyNow:hover{background:var(--accent)}
+#strip{grid-template-columns:repeat(8,minmax(84px,1fr));overflow-x:auto;scrollbar-width:thin;width:min(922px,calc(100% - 34px))}
+#strip button{gap:6px;padding:7px 6px}#strip i{flex-basis:24px;width:24px}
+@media(min-width:1121px) and (max-width:1250px){#strip button{font-size:11px}#strip i{flex-basis:18px}}
+@media(max-width:1120px){#strip i{width:100%}#strip{grid-template-columns:repeat(8,minmax(75px,1fr))}}
+@media(max-width:850px){#actions{grid-template-columns:repeat(4,1fr);padding:8px}#strip{grid-template-columns:repeat(8,minmax(78px,1fr))}}
+@media(max-width:470px){#actions{grid-template-columns:1fr 1.3fr}}
+@media(max-width:560px){#building #backLab{display:none}#building:has(#openStatus:not([hidden])) #backLab{display:block}}
+@media(max-width:850px){#actions{position:sticky;bottom:0;background:#f6f5ee;z-index:4;align-items:center}#params{padding-bottom:20px}}
+@media(max-width:500px){#params{padding-bottom:12px}#actions{grid-template-columns:1fr 1fr 1fr 1fr;gap:3px;padding:5px}#actions button{font-size:11px;padding:6px 2px}}
+</style></head>
+<body><aside><div class="brand"><i class="mark"></i><div>AKWAABA<small>Material studies</small></div></div>
+<div id="params">
+<div class="row"><div class="kicker">01 &nbsp;/&nbsp; Painted earth</div><output id="fps"></output></div>
+<h1 id="name">White earth</h1>
+<p id="description"></p>
+<div id="targetBar" hidden><div class="sideSwitch"><button id="toLeft">Edit left</button><button id="toRight">Edit right</button></div><button id="copySide" title="Replace the other side with a copy of this finish">Copy →</button></div>
+<label id="library"><span id="libraryTitle">Finish</span><select id="rightFinish"></select></label>
+<div id="comparison" hidden><label>Left finish<select id="against"></select></label><label>Left method<select id="leftTech"></select></label></div>
+<hr>
+<label><span id="modelTitle">Surface model</span><select id="tech"><option>Albedo only</option><option>PBR · normal maps</option><option>PBR · displaced</option><option>Hybrid · deep relief</option><option>Procedural shader</option><option>SDF · ray marched</option><option>Gaussian splats · synthetic</option></select></label>
+<p id="techInfo"></p><div class="row space"><label for="tint">Paint</label><div id="coats"><input type=color id=tint title="Custom paint"></div></div>
+<div id="sliders"></div>
+<details id="mapping"><summary>Texture transform</summary><div id="transform"></div><button id="zero">Reset transform</button></details>
+<hr>
+<div class="kicker">Lighting</div>
+<div class="duo"><label>Setting<select id="light"><option>Garden sun</option><option>Side light</option><option>Overcast</option><option>Warm dusk</option></select></label><label>Detail<select id="detail"><option>Studio</option><option>Fast</option></select></label></div>
+<div id="lights"></div>
+<label class="space"><input type=checkbox id="foliage" checked> Palm shadows</label>
+<details><summary>Viewing notes</summary><p>Keys 1–8 select finishes. Drag to turn, Shift-drag to pan and scroll to move closer. Compare uses one camera and one light. Choose Edit left or Edit right for independent presets and sliders. Copy duplicates the active finish onto the opposite side. The camera and lighting remain shared. Repeats multiply the number of tiles along each texture axis. Select Save &amp; load to name, save and export a study. A setup includes all five finishes.</p><p>Texture scans by Poly Haven. Save a draft here or test it directly on the main walls and upper plaster in Akwaaba House.</p></details>
+</div><div id="actions"><button id="saveFinish">Save finish</button><button id="applyNow">Apply to house ↗</button><button id="reset">Reset finish</button><button id="download">Save image ↓</button></div></aside>
+<main id="stage"><canvas tabindex="-1" id="canvas"></canvas>
+<div id="split" role="slider" tabindex="0" aria-label="Reference split" hidden><b id=aName></b><span>↔</span><b id=bName></b></div>
+<div id="top"><div class="bar" id="views"><button>Room</button><button>Surface</button><button>Macro</button><button>Edge</button></div><div class="bar"><button id="compare">◧ &nbsp; Compare</button><button id="speed">GPU</button><button id="saveSet">Save &amp; load</button><input type=file hidden id=file accept=".json"></div></div>
+<div id="meter" hidden><div class="row"><strong>Performance</strong><button id="dismiss">×</button></div>
+<div id="scope"></div><div id="stats"></div><div id="cost"></div><p id="score"></p><button id="runTest">Measure for 5 seconds</button> <button id="runPair" hidden>Test left &amp; right separately</button><div id="pairResults" hidden></div><details id="perfNotes"><summary>Quality &amp; performance</summary><div id="perfList"></div></details></div>
+<dialog id="shelf"><div class="row"><strong>Saved setups</strong><button id="doneSet">Close</button></div>
+<p>Each save keeps both designs, all eight finishes on each side, lighting and camera. The active finish also appears under My finishes on either side. Use the star to select the finish that opens with the house.</p><p id="transferInfo"></p>
+<form id="store" class="row"><input id="setName" maxlength=60 placeholder="Setup name" aria-label="Setup name"></form><label id="pin"><input type=checkbox id="pinNow"> Set as final house finish</label><div class="two"><button form="store">Save &amp; stay</button><button id="viewHouse">Save &amp; view house ↗</button></div><p id="finalLabel"></p><div id="list"></div>
+<button id="export">Export current</button> <button id="import">Import JSON</button><button id="release" hidden>Close walkthrough</button><p id="result" role="status"></p></dialog>
+<div id="notice" role="status" hidden></div><div id="hint">Drag to turn　 ·　 Shift-drag to pan　 ·　 Scroll to zoom</div><div id="strip"></div>
+</main>
+<div id="building" hidden><div id="openStatus">Loading the house…</div><button id="backLab">← Return to wall lab<small id="appliedName"></small></button></div>
+<div id="loading">Opening Akwaaba…</div>
+<script type="module" src="/js/start.js"></script></body></html>

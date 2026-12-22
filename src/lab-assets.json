@@ -1,0 +1,53 @@
+{
+  "scans": [
+    [
+      "/assets/grey-plaster-base-5d0fa0b107b1fe65.jpg",
+      "/assets/grey-plaster-normal-c02be4797ae113e8.jpg",
+      "/assets/grey-plaster-height-e16f1af5b64386c9.jpg",
+      "/assets/grey-plaster-arm-c87e8b0ed9cb84eb.jpg"
+    ],
+    [
+      "/assets/clay-base-e7ed1892b319d8a1.jpg",
+      "/assets/clay-normal-126f8d299022ed26.jpg",
+      "/assets/clay-height-42693aaca7f792bc.jpg",
+      "/assets/clay-arm-bd9e6161c2ec8af1.jpg"
+    ],
+    [
+      "/assets/trowel-base-58f841b034035920.jpg",
+      "/assets/trowel-normal-199a8560bf05f19a.jpg",
+      "/assets/trowel-height-61cbd106a2d26417.jpg",
+      "/assets/trowel-arm-aa5369556198232e.jpg"
+    ],
+    [
+      "/assets/stucco-base-794a309cd7684469.jpg",
+      "/assets/stucco-normal-9d7f80ba4d49da2b.jpg",
+      "/assets/stucco-height-0345106fdd8f7344.jpg",
+      "/assets/stucco-arm-a11ab0778948ddb8.jpg"
+    ],
+    [
+      "/assets/skim-base-aaf0e693291d51d1.jpg",
+      "/assets/skim-normal-904f6ca0b5697545.jpg",
+      "/assets/skim-height-65fe33df323b7201.jpg",
+      "/assets/skim-arm-01034a617bb4ecf4.jpg"
+    ],
+    [
+      "/assets/cloud-base-a1ebbe091bd1ae93.jpg",
+      "/assets/cloud-normal-eb572ca3630d5bfd.jpg",
+      "/assets/cloud-height-72c6b1f2015cc35c.jpg",
+      "/assets/cloud-arm-2bb1115821715dfd.jpg"
+    ],
+    [
+      "/assets/cast-base-0d4eb2248bbef963.jpg",
+      "/assets/cast-normal-cac1933d0f981325.jpg",
+      "/assets/cast-height-48111c24ef7c0b66.jpg",
+      "/assets/cast-arm-8fe2141ec4c5be03.jpg"
+    ]
+  ],
+  "garden": "/assets/garden-e21f241b7d8bfa2d.jpg",
+  "floor": [
+    "/assets/stone-base-6db84a6d87dc5050.jpg",
+    "/assets/stone-normal-fcda391b57a816d6.jpg",
+    "/assets/stone-arm-01d80e4cb4eb4605.jpg"
+  ],
+  "oak": "/assets/oak-711773a3f4eb37a5.jpg"
+}

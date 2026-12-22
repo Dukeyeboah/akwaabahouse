@@ -1,0 +1,169 @@
+
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.svg"><title>Akwaaba • Sunlight & Garden</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#221e15;color:white;font:14px system-ui}canvas{display:block;touch-action:none}header,footer,nav{position:fixed;display:flex;align-items:center;gap:7px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#181913cf;border:1px solid #ffffff30;padding:6px;border-radius:24px;backdrop-filter:blur(15px)}header{top:16px}footer{bottom:18px}nav{bottom:80px;display:none}button,select{background:#ffffff12;color:white;border:none;font:inherit;border-radius:22px;padding:9px 14px;cursor:pointer}option{color:black}button:hover,select,.on{background:#eed5a5;color:#271f16}b{font:18px Georgia;letter-spacing:2px;margin:0 12px}aside{position:fixed;bottom:80px;width:100%;text-align:center;text-shadow:0 1px 4px black;pointer-events:none}@media(pointer:coarse),(max-width:700px){aside,b{display:none}nav{display:flex}button,select{padding:9px;font-size:12px}}
+</style><header><b>AKWAABA</b><select id="rooms"></select><button id="light">Dusk</button><button id="full">Full screen</button></header>
+<style>
+#climate{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:79px;font-size:13px;color:#fffaf1;max-width:calc(100vw - 16px)}
+#climate summary{list-style:none;cursor:pointer;padding:8px 15px;width:max-content;margin:auto;border-radius:30px;background:#211c16e8;backdrop-filter:blur(17px);box-shadow:0 3px 12px #1f120f18;border:1px solid #fff3;display:flex;align-items:center;gap:10px}
+#climate summary::-webkit-details-marker{display:none}
+#climate summary:before{content:"";width:14px;height:14px;border-radius:50%;border:1px solid #f4cf89;background:repeating-conic-gradient(#f4cf89 0deg 4deg,transparent 5deg 30deg)}
+#climate summary:after{content:"⌄";color:#edcf9c}#climate[open] summary:after{content:"×"}
+#roofbox{padding:17px;background:rgba(28,25,20,.962);border:1px solid #fff3;width:min(345px,93vw);max-height:calc(100dvh - 205px);overflow:auto;border-radius:19px;box-shadow:0 12px 42px #1e140d55;margin:7px auto;backdrop-filter:blur(15px)}
+#roofbox h3{font:20px Georgia;margin:0 0 10px}#roofbox h3:nth-of-type(2){border-top:1px solid #ffffff25;padding-top:14px;margin-top:13px}
+#roofbox .rline{display:flex;gap:6px;margin:7px 0}
+#roofbox button{font:500 12px system-ui;flex:1;line-height:1.28;padding:10px 5px;border-radius:10px;border:1px solid #ffffff19;background:#ffffff10;color:#fffaf1;white-space:normal}
+#roofbox button[aria-pressed=true]{background:#f5dfa9;color:#33230f}
+#roofbox button:hover{border-color:#ffe4b8}
+#roofbox p{line-height:1.4;font-size:12px;margin:9px 0;color:#ebdbc5}#roofbox .jump{color:#edcc92;background:none}
+#roofbox small{font:11px system-ui;display:block;opacity:.78;margin-top:3px}
+#roofbox #shadeGroup{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(max-width:1050px){#climate{left:10px;transform:none}#climate summary{margin:0}}
+@media(max-width:710px){#climate{left:5px;top:62px;font-size:11px}#climate summary{padding:8px;gap:5px}#roofbox{max-height:calc(100dvh - 167px)}}
+body.editing #climate,body.editing #orbitDock,body.orbiting nav{display:none}
+@media(max-width:560px){
+ body:has(#climate[open]) #lab,body.orbiting:has(#climate[open]) #orbitDock{visibility:hidden}
+ footer{max-width:99vw;overflow-x:auto;gap:3px}
+ body footer button{padding:7px 4px;font-size:11px}
+}
+#terraces{border-top:1px solid #ffffff26;margin-top:12px}
+#roofbox #terraces summary{border:0;background:transparent;box-shadow:none;font:17px Georgia;width:100%;padding:12px 0 9px;margin:0;justify-content:space-between;border-radius:0;backdrop-filter:none}
+#roofbox #terraces summary:before{display:none}
+#terraces:not([open]) summary:after{content:'+'}
+#terraces[open] summary:after{content:'−'}
+@media(max-width:1030px){
+ body.orbiting #roofbox #skyStatus,body.orbiting #roofbox h3{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ body.orbiting #roofbox #skyMode{margin-top:0}
+ body.orbiting #roofbox #terraces{margin-top:5px}
+ body.orbiting #roofbox #terraces summary{font-size:14px;padding:8px 0 0}
+ body.orbiting #roofbox #shadeGroup{margin-top:9px}
+ body.orbiting #roofbox{padding:10px 12px}
+ body.orbiting #orbitDock:not([open]){width:auto;padding:8px 12px}
+ body.orbiting #orbitDock:not([open]) summary{font:13px system-ui}
+}
+#climate{left:14px;transform:none;top:82px}
+#climate summary{margin:0}
+#roofbox{width:min(277px,calc(100vw - 28px));padding:13px 14px}
+#roofbox h3{font-size:17px}
+#roofbox button{padding:8px 3px}
+@media(max-width:710px){#climate{top:62px;left:6px}#roofbox{padding:10px 12px}}
+@media(max-width:930px){
+ body.orbiting #roofbox{max-height:calc(100dvh - 207px);width:min(254px,calc(100vw - 16px))}
+ body.orbiting #roofbox h3{font-size:15px;margin:3px 0 5px}
+ body.orbiting #roofbox h3:nth-of-type(2){padding-top:6px}
+ body.orbiting #roofbox button{padding:6px 2px}
+ body.orbiting #roofbox p{font-size:11px}
+}
+</style>
+<details id="climate"><summary>Roof &amp; shade</summary>
+<div id="roofbox">
+<h3>Atrium skylight</h3>
+<div class="rline" id="skyMode"><button>Glass closed</button><button>Open · net</button><button>Night blinds</button></div>
+<p id="skyStatus" role="status"></p>
+<div class="rline"><button class="jump" id="seeSky">Look up ↑</button><button class="jump" id="seePV">Solar roof ↗</button></div>
+<details id="terraces" open><summary>Patio canopies</summary>
+<div id="shadeGroup"><button>Kitchen</button><button>Living room</button><button>West bedroom</button><button>East bedroom</button></div>
+<div class="rline"><button id="coverAll">Extend all</button><button id="sunAll">Retract all</button></div></details>
+</div>
+</details>
+
+<style>
+#tools{position:fixed;left:16px;top:82px;padding:16px;width:220px;background:#181913ef;border:1px solid #ffffff28;border-radius:18px;max-height:calc(100% - 158px);overflow:auto;box-shadow:0 12px 40px #0003}#tools select{width:100%;margin:6px 0 10px}#tools button{margin:3px 0;padding:8px 10px;font-size:13px}#tools label{display:block;color:#dfcaaa;font-size:12px;letter-spacing:.04em}#note{font-size:12px;line-height:1.5;margin:7px 0;color:#eee6d4}#tools strong{display:block;margin-bottom:12px;font:20px Georgia}#tools hr{border:0;border-top:1px solid #ffffff25}body.editing nav,body.editing aside{display:none}footer{max-width:98vw;overflow:auto}@media(max-width:700px){#tools{left:5px;top:68px;width:150px;padding:9px}#tools strong{display:none}footer{gap:1px}footer button{padding:8px 6px}}
+</style>
+<section hidden id="tools"><strong>Room editor</strong><details open><summary style="cursor:pointer;margin-bottom:8px">Bedroom textiles</summary>
+<select id="bedRoom" aria-label="Suite"><option value="0">West suite</option><option value="1">East suite</option></select>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label>Sheet <input type=color id=sheets></label><label>Duvet <input type=color id=duvet></label><label>Throw <input type=color id=throwC></label><label>Rug <input type=color id=rugC></label></div>
+<label>Sheet &amp; duvet design<select id=patternB><option value=0>Linen</option><option value=1>Basket weave</option><option value=2>Indigo diamonds</option><option value=3>Oushak</option></select></label>
+<label>Round rug<select id=patternR><option value=0>Braided sand</option><option value=1>Oushak</option><option value=2>Indigo diamonds</option><option value=3>Kente</option></select></label></details><hr>
+<label>Surface<select id="surface"></select></label><label>Material<select id="styleM"></select></label><div style="display:flex;align-items:center;gap:8px;font-size:12px"><input id="tint" aria-label="Surface tint" type="color" style="width:48px;height:32px"><span id="hexM"></span><button id="whiteM">No tint</button></div><hr>
+<button id="sofaVis" aria-pressed="true">Hide sofa</button><label>Selection<select id="pick"><option value="">Camera</option></select></label>
+<div id="note">Select furniture to move it. Click a wall to change its finish.</div>
+<div id="turn"><button id="left">↶ 15°</button> <button id="right">↷ 15°</button></div>
+<label>Single wall override<select id="finish"><option>Surface default</option><option>Warm clay</option><option>Smoked walnut</option><option>Honed stone</option><option>Deep indigo</option><option>Sage plaster</option></select></label>
+<button id="all">Apply to house walls</button>
+<hr><label>Carpet palette<select id="palette"><option>Oushak · Crimson</option><option>Oushak · Indigo</option><option>Oushak · Teal</option><option>Natural linen</option></select></label>
+<button id="undo">Undo</button> <button id="save">Save</button><br><button id="export">Download</button> <button id="import">Load</button><input hidden id="file" type="file" accept=".json">
+<button id="restore">Original layout</button></section>
+<aside>WASD walk　·　Q / E rotate　·　Drag to look　·　Scroll to zoom</aside>
+<style>
+#orbitDock{position:fixed;right:16px;top:82px;width:205px;padding:16px;background:#181913ed;color:#f9edda;border:1px solid #ffffff30;border-radius:18px;max-height:calc(100dvh - 160px);overflow:auto}
+#orbitDock summary{cursor:pointer;font:18px Georgia}#orbitDock label{display:block;font-size:12px;margin:14px 0 4px}#orbitDock output{float:right;color:#eed5a5;font-variant-numeric:tabular-nums}#orbitDock input{width:100%;accent-color:#eed5a5}#orbitDock button{font-size:12px;padding:9px 10px;margin:5px 0}#orbitDock small{display:block;font-size:12px;line-height:1.45;color:#d6cebf;margin:8px 0}body.orbiting aside,body.orbiting nav{display:none}
+@media(max-width:700px){#orbitDock{right:6px;top:68px;width:156px;padding:10px}#orbitDock summary{font-size:15px}#orbitDock button{padding:7px 4px}}
+</style>
+<details hidden open id="orbitDock"><summary>Orbit controls</summary>
+<label>Rotation <output id="degrees"></output><input id="az" type="range" min="0" max="360" step="0.1"></label>
+<label>Elevation <output id="heightAngle"></output><input id="elev" type="range" min="4" max="89" step=".1"></label>
+<label>Distance <output id="meters"></output><input id="radius" type="range" min="3" max="75" step=".1"></label>
+<button id="spin">Auto-orbit</button> <button id="hideRoof">Hide roof</button>
+<button id="recenter">Reset orbit</button>
+<small>Drag or use Q / E to rotate. Scroll to zoom. Shift-drag to pan.</small></details>
+<style>#renderbar{position:fixed;left:14px;top:16px;background:#171916e8;padding:5px;border-radius:18px;max-width:315px}#renderbar>*{font-size:12px;padding:7px 9px}#samples{display:block;color:#eed5a5}#samples[hidden]{display:none}@media(max-width:1120px){#renderbar{top:auto;bottom:73px;left:8px}aside{display:none}body.editing #renderbar{display:none}nav{bottom:128px}}#loading{position:fixed;inset:0;display:grid;place-content:center;background:#191911;color:#eed5a5;z-index:9;font:22px Georgia}</style><div id="loading">Akwaaba · Preparing the house…</div><div id="renderbar"><select aria-label="Quality" id="quality"><option>Studio</option><option>Fast</option></select> <button id="trace">Path trace</button> <button id="capture">PNG</button> <button id="panes" title="Toggle the upper glass panels. Insect screens stay in place.">Glass · closed</button><span id="vr" style="padding:0"></span><span hidden id="samples"></span></div><style>
+#lab{position:fixed;z-index:3;right:14px;top:16px;background:rgba(24,25,19,.94);border-radius:17px;box-shadow:0 4px 24px #21190422;padding:6px;display:flex;align-items:center;gap:6px}
+#lab select{background:#f7e5bf;color:#29231a;font-size:13px;max-width:206px}
+#lab output{font:600 13px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#c3eab8;padding:0 7px;min-width:62px}
+#samples[hidden]{display:none!important}
+#speed{text-align:center}#ms{display:block;color:#e8d7b8;font:10px system-ui}#lab option{color:#272118}
+@media(max-width:1120px){#lab{right:8px;top:77px}#orbitDock{top:138px}#lab select{max-width:160px}}
+@media(max-width:710px){#lab{top:62px}#lab select{max-width:124px}#orbitDock{top:115px}#lab output{font-size:11px}#tools{top:110px}}
+</style>
+<div id="lab"><select id="look" aria-label="Rendering mode" title="Switch with keys 1–5">
+<option>1 · PBR</option><option>2 · SDF geometry</option><option selected>3 · SDF + lighting</option><option>4 · Cinematic</option><option>5 · Scene SDF</option></select><div id="speed"><output id="fps" aria-label="Live frames per second">— FPS</output><small id="ms"></small></div></div>
+<footer><button id="walk">Walk</button><button id="orbit">Orbit</button><button id="plan">Cutaway</button><button id="top">Top</button><button id="edit">Edit</button><button id="benchTab">Wall lab</button><button id="reset">Reset</button></footer>
+<nav><button data-k=a>◀</button><button data-k=w>▲</button><button data-k=s>▼</button><button data-k=d>▶</button></nav>
+<style>
+body{user-select:none}canvas{cursor:grab}canvas:active{cursor:grabbing}
+#benchTab{border:1px solid #dfb8797d;color:#ffe5b8}#benchTab:hover{color:#302310}
+#bench{position:fixed;z-index:8;inset:0;pointer-events:none;--cream:#f7dfb5;color:#fff8ec}
+body.testing>:not(canvas):not(#bench){display:none!important}
+body.testing{overflow:hidden}#bench button:focus-visible,#bench input:focus-visible,#splitter:focus-visible{outline:2px solid #b68139}
+#tools,#orbitDock{overscroll-behavior:contain}
+@media(max-width:760px){#renderbar{max-width:100vw!important;white-space:nowrap}#lab select{max-width:135px}#orbitDock{top:119px!important}#tools{max-height:calc(100dvh - 195px)}body.orbiting #renderbar{display:none}}
+#benchPanel,#benchTop,#splitter{pointer-events:auto}
+#benchPanel{position:absolute;top:86px;bottom:28px;left:24px;background:#211e1aee;padding:20px 22px;width:282px;border-radius:21px;border:1px solid #caa97e5e;backdrop-filter:blur(15px);overflow:auto;height:fit-content;max-height:calc(100% - 110px);box-shadow:0 10px 50px #30211130}
+#benchTop{position:absolute;top:20px;left:24px;display:flex;align-items:center;gap:8px;color:#402c1b}
+#bench button,#bench select{font-size:13px;padding:10px 14px}#benchTop button{background:#211e1af2;color:white}
+#benchPanel h2{font:29px Georgia;margin:6px 0 15px}
+#benchPanel small{color:var(--cream);letter-spacing:.18em;font-size:10px}
+#benchPanel label{display:block;margin:14px 0 0;color:#e8d9c4;font-size:13px}
+#benchPanel output{float:right;color:var(--cream);font-variant-numeric:tabular-nums}
+#benchPanel select,#benchPanel input[type=range]{display:block;width:100%;accent-color:#e0bd83;margin:5px 0 0}
+#benchPanel input[type=color]{float:right;width:55px;border:1px solid #ffffff50;border-radius:6px;background:transparent;cursor:pointer}
+#benchPanel hr{border:none;border-top:1px solid #ffffff26;margin:18px 0 12px}
+#benchPanel p{line-height:1.48;font-size:12px;color:#ddcfbb}
+#benchPanel #useFinish{background:var(--cream);color:#362514;width:100%;font-weight:600}
+#benchPanel #useFinish:hover{background:white}
+#benchPanel input[type=checkbox]{accent-color:#e0bd83}
+#splitter{position:absolute;top:0;height:100%;width:28px;transform:translateX(-50%);cursor:ew-resize;touch-action:none;background:linear-gradient(90deg,transparent 47%,#fff9e9db 48%,#fff9e9db 52%,transparent 53%)}
+#splitter span,#splitter em{display:block;position:absolute;top:5%;white-space:nowrap;background:#241d16d9;border-radius:24px;padding:7px 14px;font:12px system-ui}
+#splitter span{right:30px}#splitter em{left:30px}
+#splitter i{position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);background:#fff7ea;color:#301f0b;border-radius:50%;padding:8px;font:22px system-ui}
+#benchHint{position:absolute;bottom:24px;left:calc(50% + 144px);transform:translateX(-50%);white-space:nowrap;background:#241d16c9;padding:9px 15px;border-radius:20px;font-size:12px}
+@media(max-width:850px){#benchPanel{top:auto;bottom:8px;left:8px;width:calc(100% - 16px);max-height:36vh;padding:15px}#benchTop{left:10px;top:8px}#benchHint{display:none}#splitter span,#splitter em{top:14%;padding:5px}#splitter i{top:32%}}
+@media(max-width:1240px){#renderbar{top:auto;bottom:74px}aside{display:none}}
+@media(max-width:700px){#tools{top:119px}footer button{padding:7px 5px;font-size:11px}#orbitDock{top:124px}#lab{top:59px}#renderbar{bottom:66px}#renderbar>*{padding:6px 7px}#orbitDock[open]~footer{bottom:10px}}
+</style>
+<div hidden id="bench">
+<div id="benchTop"><button id="leaveLab">← House</button><button id="zoomLab">Close up</button><button id="resetLab">Reset</button></div>
+<div id="splitter" role="slider" tabindex="0" aria-label="Comparison split" aria-valuemin="0" aria-valuemax="100"><span>Flat finish</span><i>↔</i><em id="testLabel">Raised plaster</em></div>
+<div id="benchPanel">
+<small>AKWAABA　 /　 MATERIALS</small><h2>Wall lab</h2>
+<label>Plaster<select id="sample"><option>White earth</option><option>Rough lime</option><option>Clay plaster</option><option>Original limewash</option></select></label>
+<label>Surface detail<select id="method"><option>Colour only</option><option>Normal &amp; roughness maps</option><option>Maps + displacement</option></select></label>
+<label>Mineral tint<input type="color" id="labTint"></label>
+<hr>
+<label>Grain strength<output id="vGain"></output><input type=range id="gain" min=0 max=6 step=.001></label>
+<label>Raised relief<output id="vDepth"></output><input type=range id="depthM" min=0 max=65 step=.5></label>
+<label>Texture span<output id="vSpan"></output><input type=range id="spanM" min=.1 max=12 step=.05></label>
+<label>Roughness<output id="vRough"></output><input type=range id="roughM" min=.01 max=1 step=.01></label>
+<hr>
+<label>Light angle<output id="vRake"></output><input type=range id="rake" min=-180 max=180 step=1 value=-62></label>
+<label><input type=checkbox id="paired" checked> Compare with flat finish</label>
+<p>Apply to house walls and ceiling connectors. Bathroom tiles and custom wall overrides stay in place.</p>
+<button id="useFinish">Apply &amp; return to house</button>
+</div>
+<div id="benchHint">Drag to turn　 ·　 Scroll to inspect　 ·　 Esc to return</div>
+</div>
+
+<script type="module">
+import('/js/house.js').catch(err=>{console.error(err);if(parent!==window)parent.postMessage('earth.failed',location.origin);else document.getElementById('loading').textContent='Could not open 3D. Enable WebGL 2 or see /gallery.'})
+</script>
