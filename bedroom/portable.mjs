@@ -15,7 +15,7 @@ const { outputFiles } = await build({
   legalComments: 'inline',
 })
 const files = {}
-for (const name of ['west.glb', '0-world-full_res.spz']) {
+for (const name of ['west.glb', 'west-room.spz', '0-world-full_res.spz']) {
   const bytes = readFileSync('public/bedroom/' + name)
   files[name] = 'data:application/octet-stream;base64,' + bytes.toString('base64')
 }
@@ -27,9 +27,12 @@ const notices = ['three', '@sparkjsdev/spark', 'fflate']
   })
   .join('\n')
 const code = 'window.bedroomFiles=' + JSON.stringify(files) + ';\n' + outputFiles[0].text
-const html = readFileSync('public/Bedroom.html', 'utf8').replace(
-  '<script type="module" src="/js/study.js"></script>',
-  () => '<!--\n' + notices + '\n-->\n<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>',
-)
+const html = readFileSync('public/Bedroom.html', 'utf8')
+  .replace('href="/?suite=west"', 'href="https://akwaabahouse.vercel.app/?suite=west"')
+  .replace(
+    '<script type="module" src="/js/study.js"></script>',
+    () =>
+      '<!--\n' + notices + '\n-->\n<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>',
+  )
 writeFileSync(out, html)
 console.log('Portable study written to', out)

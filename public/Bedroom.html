@@ -290,6 +290,19 @@
           letter-spacing: -0.25px;
         }
       }
+      .openHouse{color:var(--gold);font-size:13px;text-decoration:none;pointer-events:auto;border-radius:23px;padding:10px 16px;background:var(--glass);border:1px solid #fff3}
+      .openHouse:hover{text-decoration:underline}
+      @media(max-width:1040px){header{gap:6px}.openHouse{font-size:12px;padding:9px 12px}nav button{padding-inline:10px}}
+      @media(max-width:880px){nav button{padding-inline:9px}.openHouse{padding:7px 14px}}
+      @media(max-width:410px){nav button{font-size:11px;padding-inline:7px}}
+      #view.whole{height:100%}
+      .move{display:none;touch-action:none}
+      @media(pointer:coarse),(max-width:600px){
+        #view.whole ~ footer .move{display:block}
+        #view.whole ~ footer #tour{display:none}
+        #view.whole ~ footer .tray{max-width:97vw;gap:0}
+        #view.whole ~ footer .step{width:32px}
+      }
     </style>
   </head>
   <body>
@@ -297,7 +310,7 @@
       <canvas
         id="view"
         tabindex="0"
-        aria-label="Bedroom reconstruction. Drag sideways to move. Scroll to move closer."
+        aria-label="West bedroom. Walk with WASD. Drag to look around, use Q and E to turn."
       ></canvas>
       <header>
         <div class="brand">
@@ -308,16 +321,18 @@
           </div>
         </div>
         <nav aria-label="Rendering method">
+          <button data-mode="walk" aria-pressed="true">Walk room</button>
           <button data-mode="reference">Photo</button>
-          <button data-mode="mesh" aria-pressed="true">3D mesh</button>
+          <button data-mode="mesh">3D mesh</button>
           <button data-mode="splats">Splats</button>
           <button data-mode="depth">Depth</button>
         </nav>
+        <a class="openHouse" href="/?suite=west" target="_blank" rel="noopener">Editable house ↗</a>
       </header>
       <div id="status" role="status">Preparing the West bedroom…</div>
       <footer>
         <div class="summary">
-          <small>01 &nbsp; / &nbsp; Single-view study</small>
+          <small>01 &nbsp; / &nbsp; <span id="source">Room capture</span></small>
           <h1>West bedroom</h1>
           <div id="description" aria-live="polite">Two layers · Estimated depth</div>
         </div>
@@ -330,6 +345,8 @@
             <button id="bed" aria-pressed="true">Bed on</button>
             <span class="sep"></span>
             <button class="step" id="left" aria-label="Move left">←</button>
+            <button class="step move" id="forward" aria-label="Walk forward">↑</button>
+            <button class="step move" id="backward" aria-label="Walk back">↓</button>
             <button id="tour" aria-pressed="false">Glide</button>
             <button class="step" id="right" aria-label="Move right">→</button>
             <span class="sep"></span>

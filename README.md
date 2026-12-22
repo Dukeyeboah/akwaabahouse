@@ -8,7 +8,7 @@ A walkable, circular earth house and a working lab for comparing wall, timber, g
 
 ## Bedroom branch
 
-Open `/bedroom` for the [West bedroom comparison](bedroom/README.md). Compare the source image, textured mesh, splats and depth from one camera. The production links above open the main house.
+Open `/bedroom` for the [West bedroom comparison](bedroom/README.md). Walk the room reconstructed from 28 views and compare it with the original single-camera study. The production links above open the main house.
 
 ## Explore
 
