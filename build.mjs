@@ -25,6 +25,7 @@ if (process.argv.includes('--serve')) {
   }
   const types = {
     '.jpg': 'image/jpeg',
+    '.png':'image/png',
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript',
     '.md': 'text/plain; charset=utf-8',

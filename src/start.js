@@ -1,3 +1,5 @@
+const suite = new URLSearchParams(location.search).get('suite')
+window.suiteQuery = suite ? '?suite=' + encodeURIComponent(suite) : ''
 // The house and lab share the same origin. On a first visit load just the house
 // and keep the running scene when the user starts their first material study.
 const get = (id) => document.getElementById(id)
@@ -64,6 +66,6 @@ if (!fromHouse || starred) {
   get('backLab').hidden = true
   get('appliedName').textContent = 'Original walls'
   status.textContent = 'Opening Akwaaba House…'
-  frame.src = '/Walkthrough.html'
+  frame.src = '/Walkthrough.html' + window.suiteQuery
   panel.append(frame)
 }

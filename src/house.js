@@ -1,3 +1,4 @@
+import { swatches, makeFinish, sampleMaps, targets } from './finishes.js'
 import { createViewDetail, WallOccluder } from './view-detail.js'
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js'
 import * as T from 'three'
@@ -498,7 +499,11 @@ let palettes = [0, 1, 2].map((i) => {
     (sh.fragmentShader = sh.fragmentShader.replace(
       '#include <map_fragment>',
       '#include <map_fragment>\n' +
-        ['', 'diffuseColor.rgb=diffuseColor.bgr;', 'diffuseColor.rgb=diffuseColor.brg*vec3(1.,.8,1.15);'][i],
+        [
+          '',
+          'diffuseColor.rgb=diffuseColor.bgr;',
+          'diffuseColor.rgb=diffuseColor.brg*vec3(1.,.8,1.15);',
+        ][i],
     ))
   m.customProgramCacheKey = () => String(i)
   return m
@@ -714,7 +719,8 @@ function field(lo, hi, steps, fn) {
     tri = []
   for (let z = 0, i = 0; z < nz; z++)
     for (let y = 0; y < ny; y++)
-      for (let x = 0; x < nx; x++) dist[i++] = fn(lo[0] + x * di[0], lo[1] + y * di[1], lo[2] + z * di[2])
+      for (let x = 0; x < nx; x++)
+        dist[i++] = fn(lo[0] + x * di[0], lo[1] + y * di[1], lo[2] + z * di[2])
   let dc = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1]
   for (let z = 0; z < nz - 1; z++)
     for (let y = 0; y < ny - 1; y++)
@@ -869,13 +875,21 @@ const plinthGeo = field([-1.02, -0.045, -1.21], [1.02, 0.53, 1.21], [104, 36, 12
 })
 const headGeo = field([-1.14, 0.045, -0.18], [1.14, 1.5, 0.21], [164, 94, 30], (x, y, z) => {
   let h = 1.342 - 0.226 * x * x
-  let shape = edge(roundRect(x, y - h * 0.5 - 0.035, 1.052, h * 0.5 - 0.073, 0.19), abs(z) - 0.092, 0.068)
+  let shape = edge(
+    roundRect(x, y - h * 0.5 - 0.035, 1.052, h * 0.5 - 0.073, 0.19),
+    abs(z) - 0.092,
+    0.068,
+  )
   return shape + 0.0075 * c(75 * x) * mx(0, -z / 0.15)
 })
 const standGeo = field([-0.32, -0.042, -0.32], [0.32, 0.62, 0.32], [74, 79, 74], (x, y, z) => {
   let r = Math.hypot(x, z),
     a = Math.atan2(z, x)
-  let post = edge(r - 0.141 - 0.104 * c(y * 6.04) ** 2 + 0.009 * c(20 * a), abs(y - 0.253) - 0.243, 0.024)
+  let post = edge(
+    r - 0.141 - 0.104 * c(y * 6.04) ** 2 + 0.009 * c(20 * a),
+    abs(y - 0.253) - 0.243,
+    0.024,
+  )
   return join(post, edge(r - 0.291, abs(y - 0.502) - 0.035, 0.022), 0.05)
 })
 const potGeo = field([-0.49, -0.05, -0.49], [0.49, 0.41, 0.49], [110, 68, 110], (x, y, z) => {
@@ -1205,7 +1219,8 @@ function screenPanel(diagonalSide) {
     const w = Math.SQRT2 * adjacent - r
     const geo = new T.PlaneGeometry(2 * w, 1, 24, 1)
     const p = geo.attributes.position
-    for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) < 0 ? wallTop : ceilingY(Math.hypot(r, p.getX(k))))
+    for (let k = 0; k < p.count; k++)
+      p.setY(k, p.getY(k) < 0 ? wallTop : ceilingY(Math.hypot(r, p.getX(k))))
     if (offset) pane(geo, 0, 0, r)
     else {
       obj(geo, insect, 0, 0, r).castShadow = false
@@ -1365,7 +1380,8 @@ function hoop(r, h, rad, m) {
   if (r <= innerR && (m === wood || m === reed)) o.userData.atriumWood = true
   return o
 }
-for (let r of [innerR, 3.683, 4.607, 5.57]) hoop(r, solarY(r) - 0.011, r === 5.57 ? 0.04 : 0.016, graphite)
+for (let r of [innerR, 3.683, 4.607, 5.57])
+  hoop(r, solarY(r) - 0.011, r === 5.57 ? 0.04 : 0.016, graphite)
 for (let [r, y, m] of [
   [0.48, 3.48, reed],
   [0.515, 3.48, wood],
@@ -1484,7 +1500,7 @@ const awnings = [],
 
 parent = S
 const clothSets = [
-    ['#e98b56', '#a1a05d', '#e8c297', 0, 0, '#fff2dc'],
+    ['#c7673e', '#858040', '#f7e5d2', 4, 4, '#d4b796'],
     ['#a9c294', '#f0c994', '#c8baa2', 1, 1, '#fff2dc'],
   ],
   bedding = [],
@@ -1563,8 +1579,10 @@ function linenFold(m, span, depth, offset, y, end) {
     if (wrap) {
       xx += 0.056 * s(z * 4.4 + 0.6)
       zz -=
-        0.03 * s(23 * u + 1.2 * s(u * 7 + z * 4)) * Math.min(1, foot * 4) + Math.max(0, foot - 0.77) * 0.84
-      yy = Math.max(0.052 + 0.01 * c(40 * u), yy)
+        0.036 * s(45 * u + 1.2 * s(u * 7 + z * 4)) * Math.min(1, foot * 4) +
+        Math.max(0, foot - 0.77) * 1.16
+      yy += 0.018 * s(67 * u + 2.1 * c(2.4 * z)) + 0.008 * s(99 * u + z * 2)
+      yy = Math.max(0.046 + 0.011 * c(40 * u), yy)
     } else {
       let round = Math.min(1, Math.pow(Math.abs(xx) / 1.01, 4) * Math.pow(Math.abs(zz) / 1.105, 5))
       xx *= 1 - 0.128 * round
@@ -1577,6 +1595,27 @@ function linenFold(m, span, depth, offset, y, end) {
   g.computeVertexNormals()
   m.side = T.DoubleSide
   return obj(g, m, 0, 0, 0)
+}
+const ambientContact = canvasMap(128, 128, (g) => {
+  const shade = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+  shade.addColorStop(0, '#2d1608')
+  shade.addColorStop(0.46, '#361907ba')
+  shade.addColorStop(0.77, '#341d101e')
+  shade.addColorStop(1, '#4a290000')
+  g.fillStyle = shade
+  g.fillRect(0, 0, 128, 128)
+})
+function contactShade(x, y, z, w, d, strength) {
+  const mat = new T.MeshBasicMaterial({
+    map: ambientContact,
+    transparent: true,
+    depthWrite: false,
+    opacity: strength,
+  })
+  const o = obj(new T.PlaneGeometry(w, d), mat, x, y, z)
+  o.rotation.x = -pi / 2
+  o.userData.lightWash = true
+  return o
 }
 function suite(side) {
   let id = side > 0 ? 1 : 0
@@ -1687,7 +1726,16 @@ function suite(side) {
       if (id) ball(glow, x, top + 0.34, z, 0.145, 0.148, 0.145)
       else {
         cy(glow, x, top + 0.266, z, 0.137, 0.061)
-        obj(new T.SphereGeometry(0.195, 44, 15, 0, pi * 2, 0, pi / 2), brass, x, top + 0.274, z, 1, 0.65, 1)
+        obj(
+          new T.SphereGeometry(0.195, 44, 15, 0, pi * 2, 0, pi / 2),
+          brass,
+          x,
+          top + 0.274,
+          z,
+          1,
+          0.65,
+          1,
+        )
       }
     } else vase(x, top, z)
     for (let h = -1; h <= 1; h++) {
@@ -1723,7 +1771,8 @@ function suite(side) {
           1 / (back ? 3.1 : 4.1),
         )
       let f =
-        1 + (0.84 * (1 - Math.sqrt(Math.max(0, 1 - e * e)))) / (Math.sqrt(Math.max(0, 1 - e * e)) + 0.000001)
+        1 +
+        (0.84 * (1 - Math.sqrt(Math.max(0, 1 - e * e)))) / (Math.sqrt(Math.max(0, 1 - e * e)) + 0.000001)
       if (Math.abs(e) > 0.999999) f = 1
       let xx = w * a * k * f,
         zz = d * b * k * f
@@ -1738,6 +1787,7 @@ function suite(side) {
   upholstered(glow, 0, 0.162, -0.08, 1.009, 0.041, 1.128)
   upholstered(iv, 0, 0.367, -0.08, 1.171, 0.214, 1.236)
   upholstered(seat, 0, 0.565, -0.175, 0.971, 0.124, 0.968)
+  contactShade(0, 0.028, -0.105, 3.07, 3.28, 0.74)
   block(0, -0.08, 2.32, 2.45)
   function pillow(m, x, y, z, w, h, d, tilt, seed) {
     let geo = new T.PlaneGeometry(1, 1, 54, 40),
@@ -1782,7 +1832,22 @@ function suite(side) {
     pillow(throwM, j * 0.295, 0.829, 0.085, 0.573, 0.266, 0.178, -0.155, j * 3.6)
   }
   linenFold(m, 2.15, 1.16, 0, 0.721, -1.163)
-  linenFold(throwM, 0.635, 1.837, 0.197, 0.792, -2.04)
+  const scarf = linenFold(throwM, 0.635, 1.837, 0.197, 0.792, -2.04)
+  const tassels = []
+  const edge = scarf.geometry.attributes.position
+  for (let j = 0; j < 113; j++) {
+    const k = edge.count - 113 + j
+    const point = new V().fromBufferAttribute(edge, k)
+    const tip = new V(point.x + 0.02 * s(j * 0.27), 0.029, point.z - 0.085 - 0.041 * s(j * 1.77))
+    const mid = point.clone().lerp(tip, 0.41)
+    mid.y = 0.032
+    tassels.push(...point.toArray(), ...mid.toArray(), ...mid.toArray(), ...tip.toArray())
+  }
+  const threads = new T.BufferGeometry()
+  threads.setAttribute('position', new T.Float32BufferAttribute(tassels, 3))
+  const fibre = new T.LineBasicMaterial({ transparent: true, opacity: 0.82 })
+  fibre.color = throwM.color
+  base.add(new T.LineSegments(threads, fibre))
   let bounce = new T.PointLight(0xffebc9, 2.48, 4.85)
   bounce.position.set(0, 2.34, -1.94)
   base.add(bounce)
@@ -1905,7 +1970,8 @@ for (let side of [-1, 1]) {
   if (side < 0) {
     for (let a of [-1, 1])
       for (let b of [-1, 1])
-        obj(new T.TorusGeometry(0.088, 0.002, 4, 32), brass, 0.11 * a, 0.953, 0.146 * b).rotation.x = pi / 2
+        obj(new T.TorusGeometry(0.088, 0.002, 4, 32), brass, 0.11 * a, 0.953, 0.146 * b).rotation.x =
+          pi / 2
     for (let h of [1.39, 1.77, 2.15]) {
       box(wood, -0.12, h, 0, 0.28, 0.05, 2.1)
       box(glow, 0, h - 0.03, 0, 0.015, 0.01, 2)
@@ -1945,7 +2011,8 @@ grab('Sofa', () => {
     soft(blue, x + 0.34, 0.59, z, 0.245, 0.72, 0.57)
     soft(blue, x + 0.22, 0.72, z, 0.24, 0.51, 0.543, 0.11)
     block(x, z, 0.85, 0.45)
-    if (j % 2) soft(j < 0 ? kente : indigo, x - 0.06, 0.739, z, 0.216, 0.405, 0.44, 0.084).rotation.z = -0.24
+    if (j % 2)
+      soft(j < 0 ? kente : indigo, x - 0.06, 0.739, z, 0.216, 0.405, 0.44, 0.084).rotation.z = -0.24
     parent = old
   }
 })
@@ -2085,7 +2152,12 @@ function makeHammock(side) {
   for (let i = 0; i < p.count; i++) {
     let u = p.getX(i),
       v = p.getY(i)
-    p.setXYZ(i, u * 1.29, 0.49 + 0.67 * u * u + 0.64 * v * v * (1 - u * u), v * 1.03 * (1 - 0.81 * u * u))
+    p.setXYZ(
+      i,
+      u * 1.29,
+      0.49 + 0.67 * u * u + 0.64 * v * v * (1 - u * u),
+      v * 1.03 * (1 - 0.81 * u * u),
+    )
   }
   g.computeVertexNormals()
   obj(g, side == 1 ? kente : indigo, 0, 0, 0)
@@ -2222,7 +2294,8 @@ function swingDoors(dt) {
     const along = (side * x - 1.43 * A) * K,
       across = abs(z) * K
     const extra = door.open ? 0.32 : 0
-    door.open = mode !== 'walk' || (along > -1.65 - extra && along < 2.67 + extra && across < 1.24 + extra)
+    door.open =
+      mode !== 'walk' || (along > -1.65 - extra && along < 2.67 + extra && across < 1.24 + extra)
     const step = dt * 1.85
     door.travel = door.open ? mn(1, travel + step) : mx(0, travel - step)
     if (travel === door.travel) continue
@@ -2251,7 +2324,11 @@ function podBand(r) {
     }
   }
   for (let y of [2.511, 2.879])
-    obj(new T.TorusGeometry(r, 0.014, 6, 98, stop * 2), rail, 0, y, 0).rotation.set(pi / 2, 0, pi / 2 - stop)
+    obj(new T.TorusGeometry(r, 0.014, 6, 98, stop * 2), rail, 0, y, 0).rotation.set(
+      pi / 2,
+      0,
+      pi / 2 - stop,
+    )
   for (let j = -5; j <= 5; j++) {
     let a = (j * stop) / 5
     cy(j % 2 ? rail : reed, r * s(a), 2.697, r * c(a), 0.014, 0.394)
@@ -2259,7 +2336,8 @@ function podBand(r) {
 }
 function joinPod(p, a, r, D, B, bath, name) {
   let arc = podAngle(r),
-    entryOffset = ((bath ? 4.5 : r > 0.7 ? 1.5 : 5.5) * pi) / 32 - (bath ? 0.454 : r > 0.7 ? 0.113 : 0.54)
+    entryOffset =
+      ((bath ? 4.5 : r > 0.7 ? 1.5 : 5.5) * pi) / 32 - (bath ? 0.454 : r > 0.7 ? 0.113 : 0.54)
   const ring = (u, outer) => [5.3 * s(entryOffset + (u * pi) / 32), 5.3 * c(entryOffset + (u * pi) / 32)]
   const podEnd = (u, R) => [B * R * s(u * arc), D - B * R * c(u * arc)]
   const mix = (v, w, f) => [v[0] + (w[0] - v[0]) * f, v[1] + (w[1] - v[1]) * f]
@@ -2391,6 +2469,74 @@ function separateExterior(o, offset, removeCaps = false) {
   facades.push(exterior)
   Object.assign(o.userData, { surface: 2, tileU: offset })
 }
+// The two wet rooms are separate circles. Cut only the facing arcs. Keep
+// their matching header meshes in the original wall indices for saved plans.
+const passageDoors = []
+function wetLink(index) {
+  parent = S
+  const angle = index * pi
+  const base = group(angle)
+  const cx = -6.15,
+    cz = 1.54,
+    half = 0.192
+  const end = (bath, side, outer) => {
+    const a = -pi / 2 + (bath ? 0.454 : 0.113)
+    const k = bath ? 1.083 : 0.963,
+      r = bath ? 1.2 : 0.75
+    const D = 5.42 + (r + 0.05) * k
+    const j = bath ? (side > 0 ? -11 : -9) : side > 0 ? 9 : 6
+    const t = a + (j * pi) / 16,
+      radius = k * (r + (outer ? 0.05 : -0.05))
+    return [D * s(a) + radius * s(t), D * c(a) + radius * c(t)]
+  }
+  function skin(a, b, y, h, slot) {
+    const [x, z] = a,
+      [u, v] = b
+    const m = box(earth, (x + u) / 2, y + h / 2, (z + v) / 2, Math.hypot(u - x, v - z), h, 0.008)
+    m.rotation.y = Math.atan2(z - v, u - x)
+    m.userData.surface = slot
+  }
+  for (let sign of [-1, 1]) {
+    for (const bath of [true, false]) {
+      const inside = end(bath, sign, false),
+        outside = end(bath, sign, true)
+      skin(inside, [cx + sign * half, cz], 0.004, 2.49, 2)
+      skin(outside, [cx + sign * (half + 0.063), cz], 0, 2.5, 0)
+    }
+    box(doorMat, cx + sign * half, 1.113, cz, 0.025, 2.226, 0.082)
+    block(cx + sign * (half + 0.028), cz, 0.055, 0.32)
+  }
+  box(floor, cx, 0.0005, cz, 0.405, 0.016, 0.41).userData.surface = 3
+  box(earth, cx, 2.348, cz, 0.505, 0.302, 0.383).userData.surface = 4
+  box(doorMat, cx, 2.185, cz, 0.41, 0.047, 0.085)
+  box(brass, cx, 0.011, cz, 0.354, 0.005, 0.04)
+  const hinge = group(0, cx + 0.177, cz + 0.018)
+  const leaf = group(0, -0.176, 0)
+  soft(doorMat, 0, 1.085, 0, 0.351, 2.138, 0.021, 0.008)
+  for (const face of [-1, 1]) {
+    box(brass, -0.119, 1.086, face * 0.011, 0.0018, 2.08, 0.002)
+    soft(dark, -0.141, 1.02, face * 0.012, 0.028, 0.19, 0.004, 0.001)
+    soft(brass, -0.12, 1.046, face * 0.032, 0.076, 0.022, 0.011, 0.005)
+    box(brass, -0.143, 1.046, face * 0.023, 0.012, 0.021, 0.02)
+    for (let j = 0; j < 6; j++) box(doorMat, 0.078 + j * 0.016, 1.089, face * 0.011, 0.01, 2.083, 0.005)
+  }
+  parent = base
+  for (const y of [0.28, 1.14, 1.94]) cy(brass, cx + 0.177, y, cz + 0.018, 0.007, 0.092)
+  const scale = index ? -1 : 1
+  passageDoors.push({ x: cx * scale, z: cz * scale, hinge, travel: 0 })
+  parent = S
+}
+function swingPassage(dt) {
+  for (let d of passageDoors) {
+    const near = Math.abs(x - d.x) < 0.51 && Math.abs(z - d.z) < 0.77
+    const next = T.MathUtils.clamp(d.travel + dt * (near || mode !== 'walk' ? 2.65 : -1.85), 0, 1)
+    if (d.travel === next) continue
+    d.travel = next
+    d.hinge.rotation.y = (pi / 2) * T.MathUtils.smoothstep(next, 0, 1)
+    if (next === 0 || next === 1) R.shadowMap.needsUpdate = true
+  }
+}
+
 function pod(a, r, D, name) {
   let B = r > 1 ? 1.083 : 0.963
   D = 5.42 + (r + 0.05) * B
@@ -2409,7 +2555,9 @@ function pod(a, r, D, name) {
     if ((pi - Math.abs(t)) * r < 0.47) continue
     group(t)
     let w = r * 0.201
-    if (Math.abs(t) * r < (bath ? 0.68 : 0.32)) {
+    if (bath ? j === -11 || j === -10 : r > 0.7 && j >= 6 && j < 9) {
+      wallParts.push(contour(box(earth, 0, 2.35, r, w, 0.3, 0.1), r, pi / 16))
+    } else if (Math.abs(t) * r < (bath ? 0.68 : 0.32)) {
       let h = bath ? 0.75 : 1.31
       makeWall(0, r, w, 0.1, h)
       let header = contour(box(earth, 0, 2.39, r, w, 0.23, 0.1), r, pi / 16)
@@ -2465,13 +2613,13 @@ function pod(a, r, D, name) {
     block(0, 0.63, 1.66, 0.69)
     tap(0, 0.48, 1.09)
     parent = p
-    group(-pi / 2, -0.91, -0.02)
+    group(-pi / 2 + 0.27, -0.888, 0.256)
     fit(0, 0)
-    soft(wood, 0, 0.605, 0, 1.92, 0.297, 0.531, 0.077)
-    soft(floor, 0, 0.787, 0, 1.98, 0.087, 0.587, 0.041)
-    box(glow, 0, 0.463, 0, 1.8, 0.015, 0.47)
-    block(0, 0, 1.9, 0.55)
-    for (let x of [-0.48, 0.48]) {
+    soft(wood, 0, 0.605, 0, 1.66, 0.297, 0.531, 0.077)
+    soft(floor, 0, 0.787, 0, 1.71, 0.087, 0.587, 0.041)
+    box(glow, 0, 0.463, 0, 1.6, 0.015, 0.47)
+    block(0, 0, 1.66, 0.55)
+    for (let x of [-0.402, 0.402]) {
       bowl(x, 0.827, -0.038, 0.305, 0.151, 0.192)
       tap(x, 0.837, 0.164)
       box(brass, x, 0.59, -0.27, 0.26, 0.012, 0.012)
@@ -2490,7 +2638,14 @@ function pod(a, r, D, name) {
     plane.rotation.y = pi
     parent.add(plane)
     reflections.push(plane)
-    vase(0.841, 0.835, 0)
+    vase(0.701, 0.835, 0)
+    for (let n = 0; n < 4; n++)
+      soft(n % 2 ? linen : indigo, 0, 0.195 + 0.066 * n, 0, 0.55, 0.064, 0.366, 0.027)
+    soft(wood, 0, 0.139, 0, 1.58, 0.054, 0.458)
+    for (let j = 0; j < 2; j++) {
+      cy(wood, -0.738 + j * 0.088, 0.927, -0.03, 0.036, 0.194)
+      cy(brass, -0.738 + j * 0.088, 1.045, -0.03, 0.02, 0.044)
+    }
     parent = p
     soft(name == 'Bath 1' ? kente : indigo, 0, 0.026, -0.04, 0.716, 0.023, 0.41, 0.01)
     box(clear, 0.438, 1.1, -0.308, 0.01, 2.2, 0.875)
@@ -2520,13 +2675,6 @@ function pod(a, r, D, name) {
     mask(0, 1.078, 1.57, pi, 1)
     parent = p
     plant(0.698, 0.647, 0.58)
-    for (let n = 0; n < 4; n++)
-      soft(n % 2 ? linen : indigo, -0.9, 0.195 + 0.066 * n, 0.055, 0.19, 0.064, 0.494, 0.027)
-    box(wood, -0.9, 0.139, 0.055, 0.212, 0.054, 0.586)
-    for (let j = 0; j < 2; j++) {
-      cy(wood, -0.888, 0.963, -0.409 + 0.07 * j, 0.027, 0.222)
-      cy(brass, -0.888, 1.094, -0.409 + 0.07 * j, 0.016, 0.044)
-    }
     beam(brass, [1.052, 1.14, -0.12], [0.984, 1.14, -0.12], 0.018)
     cy(brass, 0.98, 1.14, -0.12, 0.032, 0.047)
   } else {
@@ -2535,6 +2683,9 @@ function pod(a, r, D, name) {
     bowl(0, 0.05, r - 0.39, 0.19, 0.37, 0.249)
     ball(china, 0, 0.433, r - 0.39, 0.192, 0.027, 0.254)
     block(0, r - 0.34, 0.35, 0.43)
+    // Keep the spray on the far side of the new connection.
+    const spray = group(0)
+    if (r > 0.7) spray.scale.x = -1
     beam(brass, [0.26, 0.27, r - 0.29], [0.26, 0.73, r - 0.29], 0.014)
     let hose = new T.CatmullRomCurve3([
       new V(0.26, 0.68, r - 0.29),
@@ -2564,6 +2715,7 @@ for (let i of [0, 1]) {
   pod(a - pi / 2 + 0.454, 1.2, 6.36, 'Bath ' + (i + 1))
   pod(a - pi / 2 + 0.113, 0.75, 5.94, 'WC ' + (i + 1))
   pod(a + 0.54, 0.65, 5.84, i ? 'Dining WC' : 'Guest WC')
+  wetLink(i)
 }
 const oldWallCount = wallParts.length
 wallParts.push(...facades)
@@ -2715,7 +2867,7 @@ model(library[0], -2.676, 0, 3.665, 1.55, 0.6)
 model(library[1], 1.847, 0, 4.347, 1.12, 2.4)
 for (let j = 0; j < 2; j++) {
   let a = (j ? 1 : -1) * 1.1
-  model(library[0], 3.61 * Math.sign(a), 0, -1.25, 1.15, a)
+  model(library[0], 4.36 * Math.sign(a), 0, -1.66, 1.29, a)
 }
 const metalDark = new T.MeshStandardMaterial({
   color: 0x1d2829,
@@ -2759,7 +2911,8 @@ function shadeFrame(angle, offset, width, length) {
     let X = (sign * width) / 2
     const postZ = length - 0.032
     let footY =
-      Math.hypot(offset + X + (width < 3.4 ? 1.04 : 0), postZ + back - 5.18) < (width < 3.4 ? 2.59 : 3.14)
+      Math.hypot(offset + X + (width < 3.4 ? 1.04 : 0), postZ + back - 5.18) <
+      (width < 3.4 ? 2.59 : 3.14)
         ? -0.006
         : -0.044
     cy(metalDark, X, (span - fall + footY) / 2, postZ, 0.026, span - fall - footY)
@@ -3000,7 +3153,8 @@ grab('Solar terrace grill', () => {
     cy(graphite, x, 0.906, 0.517, 0.066, 0.069).rotation.x = pi / 2
     box(satin, x, 0.947, 0.553, 0.006, 0.023, 0.007)
   }
-  for (let i = -24; i <= 24; i++) beam(satin, [i * 0.031, 1.049, -0.349], [i * 0.031, 1.049, 0.377], 0.007)
+  for (let i = -24; i <= 24; i++)
+    beam(satin, [i * 0.031, 1.049, -0.349], [i * 0.031, 1.049, 0.377], 0.007)
   for (let i of [-1, 1]) beam(metalDark, [-0.79, 1.045, 0.29 * i], [0.79, 1.045, 0.29 * i], 0.011)
   const lid = group(0, 0, -0.388)
   lid.position.y = 1.012
@@ -3098,7 +3252,8 @@ parent = S
     for (let j = 0; j <= k; j++) {
       let f = j / k
       let q = offset(p, angle, span * f, f * rise + hump * 4 * f * (1 - f))
-      const w = width * (0.002 + Math.pow(Math.max(0, s(pi * f)), 0.83)) * (1 + 0.084 * s(12 * f + twist * 5))
+      const w =
+        width * (0.002 + Math.pow(Math.max(0, s(pi * f)), 0.83)) * (1 + 0.084 * s(12 * f + twist * 5))
       let t = 0.5 + f * 0.54
       point(offset(q, angle + pi / 2, -w, -w * (0.32 - twist)), col(tone, t))
       point(offset(q, angle + pi / 2, w, -w * (0.32 + twist)), col(tone, t * 0.91))
@@ -3336,13 +3491,242 @@ $('light').onclick = () => {
   lights()
   $('light').textContent = night ? 'Day' : 'Dusk'
 }
+// The fitted units share the same pivot and tangent as the bedroom divider.
+const suiteShots = [],
+  fabricSeats = []
+const suiteItemStart = items.length
+function dressingRoom(side) {
+  const west = side < 0,
+    room = west ? 'West' : 'East'
+  const phi = pi / 4 + ((west ? 2 : 1) * pi) / 2 - side * 0.259 - (side * pi) / 2
+  const dressWall = () => {
+    parent = S
+    divider(west ? 2 : 1)
+    const unit = group((-side * pi) / 2, -side * 0.079, 3.939)
+    unit.scale.set(1 / K, 1, 1 / K)
+    return unit
+  }
+  const marble = surface(1, 0xffe5c3)
+  marble.normalScale.setScalar(0.19)
+  marble.roughness = 0.34
+  const textile = linen.clone()
+  textile.color.set(0xffeed5)
+  textile.normalScale.setScalar(0.32)
+  const glowRing = new T.MeshBasicMaterial({ color: 0xffdea0 })
+  const spice = new T.MeshStandardMaterial({ color: 0xac5024, roughness: 0.32, metalness: 0.27 })
+  // Parallel flutes with continuous highlights and a dark seam between ribs.
+  function flutes(center, w, y, h, z, bevel) {
+    const n = Math.round(w / 0.036)
+    const geo = new T.PlaneGeometry(w, h, n * 8, 8)
+    const { position: p, uv } = geo.attributes
+    for (let j = 0; j < p.count; j++) {
+      const x = p.getX(j),
+        v = p.getY(j)
+      const round = Math.max(0, Math.abs(x) - w / 2 + bevel)
+      const rise = Math.sqrt(Math.max(0, bevel * bevel - round * round)) - bevel
+      p.setZ(j, rise + 0.0047 * Math.cos((x / w + 0.5) * n * pi * 2))
+      p.setY(j, v * (1 + (2 * rise) / h))
+      uv.setXY(j, v * 0.64, x * 0.82)
+    }
+    geo.computeVertexNormals()
+    obj(geo, wood, center, y, z)
+  }
+  function robe(x, y, z, col, len) {
+    const m = linen.clone()
+    m.color.set(col)
+    m.side = T.DoubleSide
+    const dress = new T.CylinderGeometry(0.088, 0.128, len, 44, 18, true),
+      at = dress.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      const a = Math.atan2(at.getX(i), at.getZ(i)),
+        v = 0.5 - at.getY(i) / len
+      const shoulders = 0.35 + 0.72 * T.MathUtils.smoothstep(v, 0, 0.11)
+      at.setXYZ(
+        i,
+        (0.063 + 0.008 * c(a * 7 + v)) * s(a) * shoulders,
+        at.getY(i) + 0.012 * s(6 * a) * v,
+        (0.156 + 0.015 * s(9 * a + v) + 0.04 * v) * c(a) * shoulders,
+      )
+    }
+    dress.computeVertexNormals()
+    obj(dress, m, x, y - len / 2, z)
+    curveTube(
+      brass,
+      [
+        [x, y, z],
+        [x, y + 0.048, z],
+        [x, y + 0.085, z + 0.022],
+        [x, y + 0.078, z - 0.024],
+        [x, y + 0.052, z - 0.026],
+      ].map((p) => new V(...p)),
+      0.004,
+    )
+    for (let d of [-1, 1]) {
+      beam(wood, [x, y, z], [x, y - 0.09, z + d * 0.162], 0.009)
+      const sleeve = soft(m, x, y - 0.35, z + d * 0.154, 0.091, 0.52, 0.102, 0.04)
+      sleeve.rotation.x = -d * 0.126
+    }
+  }
+  grab(room + ' wardrobe', () => {
+    let base = dressWall()
+    base.updateWorldMatrix(true, false)
+    function camera(name, X, Z, look, down) {
+      const spot = base.localToWorld(new V(X, 0, Z))
+      suiteShots.push([room + ' ' + name, spot.x, spot.z, phi + look, down])
+    }
+    camera('dressing room', 0.045, 3.51, 0, 0.102)
+    camera('closet', -0.29, 2.24, 0.41, 0.048)
+    soft(wood, -1.208, 1.246, 0.049, 1.698, 2.478, 0.078, 0.033)
+    for (const [x, w] of [
+      [-1.726, 0.675],
+      [-0.61, 0.513],
+    ]) {
+      soft(wood, x, 1.245, 0.303, w, 2.472, 0.538, 0.084)
+      flutes(x, w - 0.012, 1.245, 2.447, 0.582, 0.076)
+    }
+    for (const y of [0.08, 0.525, 1.92, 2.44]) {
+      soft(wood, -1.127, y, 0.3, 0.558, 0.07, 0.514, 0.016)
+      if (y > 0.5) box(opal, -1.127, y - 0.038, 0.468, 0.506, 0.007, 0.016)
+    }
+    beam(brass, [-1.413, 1.823, 0.35], [-0.824, 1.823, 0.35], 0.013)
+    ;[0xffecd0, 0xefe1c9, 0xa84a24].forEach((col, j) =>
+      robe(-1.29 + j * 0.16, 1.751, 0.345, col, 1.055 - 0.057 * j),
+    )
+    cy(weave, -1.122, 0.269, 0.339, 0.163, 0.292)
+    cy(brass, -1.122, 0.419, 0.339, 0.166, 0.009)
+    cy(weave, -1.122, 0.437, 0.339, 0.17, 0.025)
+    cy(brass, -1.122, 0.461, 0.339, 0.026, 0.028)
+    let pot = group(0, -1.11, 0.308)
+    pot.position.y = 1.958
+    tropic(0, 0, 0.42)
+    parent = base
+    block(-1.202, 0.305, 1.73, 0.59)
+  })
+  grab(room + ' dresser', () => {
+    let base = dressWall(),
+      mid = 0.839
+    contactShade(0.86, 0.007, 0.299, 3.0, 1.33, 0.38)
+    soft(marble, mid, 0.782, 0.301, 2.337, 0.099, 0.583, 0.046)
+    for (let d of [-1, 1]) {
+      const x = mid + d * 0.757
+      soft(marble, x, 0.538, 0.294, 0.818, 0.464, 0.564, 0.107)
+      soft(wood, x, 0.548, 0.324, 0.762, 0.391, 0.53, 0.094)
+      flutes(x, 0.736, 0.55, 0.362, 0.597, 0.067)
+      box(opal, x, 0.305, 0.353, 0.61, 0.009, 0.028)
+    }
+    const mirror = new Reflector(new T.CircleGeometry(0.711, 112), {
+      color: 0xaaa8a5,
+      textureWidth: 768,
+      textureHeight: 768,
+      multisample: 0,
+      clipBias: 0.001,
+    })
+    mirror.position.set(mid, 1.62, 0.09)
+    base.add(mirror)
+    reflections.push(mirror)
+    cy(dark, mid, 1.62, 0.045, 0.717, 0.076).rotation.x = pi / 2
+    obj(new T.TorusGeometry(0.716, 0.009, 10, 120), brass, mid, 1.62, 0.091)
+    obj(new T.TorusGeometry(0.731, 0.014, 10, 120), glowRing, mid, 1.62, 0.063)
+    // Soft backlit rim on the wall, no extra shadow-map pass.
+    const halo = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader:
+        'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:
+        'varying vec2 v; void main(){float d=abs(length(v-.5)*2.02-.729);gl_FragColor=vec4(1.,.49,.145,.81*exp(-16.*d));}',
+    })
+    let ring = obj(new T.PlaneGeometry(2.02, 2.02), halo, mid, 1.62, 0.005)
+    ring.userData.lightWash = true
+    let bulb = new T.PointLight(0xffd699, 2.15, 3.3)
+    bulb.position.set(0.098, 1.901, 1.08)
+    base.add(bulb)
+    const jar = new T.LatheGeometry(
+      [
+        [0.001, 0],
+        [0.069, 0],
+        [0.113, 0.045],
+        [0.135, 0.125],
+        [0.118, 0.172],
+        [0.051, 0.216],
+        [0.038, 0.268],
+        [0.055, 0.285],
+      ].map((a) => new T.Vector2(...a)),
+      48,
+    )
+    obj(jar, spice, -0.084, 0.834, 0.294)
+    const blossom = mat(0xbc3321, 3)
+    for (let j = 0; j < 8; j++) {
+      const a = j * 2.4,
+        h = 1.226 + 0.142 * Math.sin(j * 1.86)
+      const xx = -0.084 + 0.181 * c(a),
+        zz = 0.294 + 0.121 * s(a)
+      beam(wood, [-0.084, 1.053, 0.294], [xx, h + 0.135, zz], 0.0028)
+      for (let k = 0; k < 4; k++)
+        ball(
+          blossom,
+          xx + k * 0.011 * c(k),
+          h + 0.13 - k * 0.022,
+          zz + 0.027 * s(k),
+          0.015,
+          0.015,
+          0.011,
+        )
+    }
+    for (let j = 0; j < 2; j++) {
+      soft(spice, 0.152 + 0.125 * j, 0.898, 0.384, 0.088, 0.132, 0.071, 0.015)
+      cy(brass, 0.152 + 0.125 * j, 0.988, 0.384, 0.026, 0.048)
+    }
+    const p = group(0, 1.716, 0.269)
+    p.position.y = 0.834
+    tropic(0, 0, 0.712)
+    parent = base
+    block(mid, 0.299, 2.332, 0.579)
+  })
+  grab(room + ' ottoman', () => {
+    dressWall()
+    contactShade(0.839, 0.009, 0.897, 0.97, 0.91, 0.85)
+    cy(brass, 0.839, 0.063, 0.897, 0.215, 0.108)
+    const prof = [
+      [0.002, 0.085],
+      [0.216, 0.085],
+      [0.253, 0.109],
+      [0.266, 0.23],
+      [0.259, 0.374],
+      [0.241, 0.413],
+      [0.193, 0.43],
+      [0.001, 0.439],
+    ]
+    const line = new T.CatmullRomCurve3(prof.map(([x, y]) => new V(x, y, 0)))
+    fabricSeats.push(
+      obj(
+        new T.LatheGeometry(
+          line.getPoints(48).map((a) => new T.Vector2(a.x, a.y)),
+          80,
+        ),
+        textile,
+        0.839,
+        0,
+        0.897,
+      ),
+    )
+    const welt = obj(new T.TorusGeometry(0.251, 0.004, 6, 72), textile, 0.839, 0.395, 0.897)
+    welt.rotation.x = pi / 2
+    fabricSeats.push(welt)
+    block(0.839, 0.897, 0.52, 0.52)
+  })
+}
+dressingRoom(-1)
+dressingRoom(1)
+
 let spots = [
   ['Atrium', -0.189, 2.103, -0.302, -0.125],
   ['Kitchen', 0, -3.13, 0, 0.126],
   ['Dining', 0, -4.76, pi, 0.104],
   ['Lounge', -0.729, 4.652, -0.7, 0.142],
-  ['West bedroom', -3.812, 0.256, pi + 0.526, 0.002],
-  ['East bedroom', 3.812, 0.256, pi - 0.526, 0.002],
+  ['West bedroom', -3.982, 0.198, pi + 0.401, 0.061],
+  ['East bedroom', 3.982, 0.198, pi - 0.401, 0.061],
   ['Oven patio', -0.01, -7.977, pi, 0.14],
   ['Entrance', 0, 7.6, 0],
 ]
@@ -3374,6 +3758,9 @@ spots.push(
   ['Patio shades', -0.184, 9.272, 0.03, -0.018],
   ['West bedroom door', -1.47, 0, pi / 2, 0.054],
   ['East bedroom door', 1.47, 0, -pi / 2, 0.054],
+  ['Bath 1 · toilet door', -6.15, 2.99, 0, 0.096],
+  ['Bath 2 · toilet door', 6.15, -2.99, pi, 0.096],
+  ...suiteShots,
 )
 let x,
   z,
@@ -3416,8 +3803,9 @@ function orbitUI(dt) {
 }
 function go(m = 'walk') {
   releaseInput()
-  if ([4, 5].includes($('rooms').selectedIndex)) {
-    $('bedRoom').value = $('rooms').selectedIndex - 4
+  const roomIndex = $('rooms').selectedIndex
+  if ([4, 5].includes(roomIndex) || roomIndex >= spots.length - suiteShots.length) {
+    $('bedRoom').value = spots[roomIndex][0].startsWith('East') ? 1 : 0
     syncSuite()
   }
   mode = m
@@ -3435,15 +3823,21 @@ function go(m = 'walk') {
   pitch = m == 'walk' ? (spots[$('rooms').selectedIndex][4] ?? 0.02) : m == 'plan' ? 1.18 : 0.5
   pan.set(0, 0, 0)
   dist =
-    m == 'top' ? 30 / Math.min(1, C.aspect) : m == 'orbit' ? 30 / Math.max(0.36, Math.min(1, C.aspect)) : 24
+    m == 'top'
+      ? 30 / Math.min(1, C.aspect)
+      : m == 'orbit'
+        ? 30 / Math.max(0.36, Math.min(1, C.aspect))
+        : 24
   if (m != 'walk') yaw = 0
   C.fov =
     mode == 'walk'
       ? $('rooms').selectedIndex == 0
         ? 79
         : [4, 5].includes($('rooms').selectedIndex)
-          ? 79
-          : 69
+          ? 55
+          : $('rooms').selectedIndex >= spots.length - suiteShots.length
+            ? 61
+            : 69
       : 68
   onresize()
 }
@@ -3581,7 +3975,9 @@ window.check = () => [
   x,
   z,
   free(x, z),
-  Array.from({ length: 16 }, (_, i) => (free(x + 0.1 * i * s(yaw), z + 0.1 * i * c(yaw)) ? 1 : 0)).join(''),
+  Array.from({ length: 16 }, (_, i) => (free(x + 0.1 * i * s(yaw), z + 0.1 * i * c(yaw)) ? 1 : 0)).join(
+    '',
+  ),
 ]
 const composer = new EffectComposer(R)
 composer.addPass(new RenderPass(S, C))
@@ -3847,9 +4243,17 @@ function project(o, i) {
   }
   g.setAttribute('uv', uv)
 }
+const samples = Object.fromEntries(Object.keys(targets).map((k) => [k, []]))
+const appliedStudies = new Map()
+const sampleOriginal = new WeakMap()
 S.updateMatrixWorld(true)
 S.traverse((o) => {
   if (!o.isMesh) return
+  if (o.material === wood) samples.wood.push(o)
+  if (o.material === reed) samples.bamboo.push(o)
+  if ([glass, clear, bandGlass].includes(o.material)) samples.glass.push(o)
+  if (o.material === blue || fabricSeats.includes(o)) samples.furniture.push(o)
+  if ([1, 3].includes(o.userData.surface)) samples.floor.push(o)
   let m = o.material,
     i = o.userData.surface
   if (i == null)
@@ -3904,6 +4308,50 @@ function refreshAll() {
   labels.forEach((_, i) => refresh(i))
 }
 refreshAll()
+for (const meshes of Object.values(samples)) for (const o of meshes) sampleOriginal.set(o, o.material)
+function resetStudy(kind) {
+  const entry = appliedStudies.get(kind)
+  if (!entry) return
+  for (const o of samples[kind]) {
+    const i = o.userData.surface
+    o.material = o.userData.atriumWood ? atriumTimber : skin[i] || sampleOriginal.get(o)
+  }
+  entry.dispose()
+  appliedStudies.delete(kind)
+}
+function applyStudy(v) {
+  const template = swatches.find((t) => t.kind === v?.kind && t.tag === v.tag)
+  if (!template || ![0, 1].includes(v.tech) || !/^#[0-9a-f]{6}$/i.test(v.paint))
+    throw Error('Unknown finish')
+  const cfg = { ...template, tech: v.tech, paint: v.paint }
+  for (const key of [
+    'angle',
+    'scale',
+    'repeatX',
+    'repeatY',
+    'scaleX',
+    'scaleY',
+    'offsetX',
+    'offsetY',
+    'grain',
+    'rough',
+    'cover',
+  ]) {
+    if (
+      !Number.isFinite(v[key]) ||
+      Math.abs(v[key]) > 360 ||
+      (/^(scale|repeat)/.test(key) && v[key] < 0.1)
+    )
+      throw Error('Invalid texture transform')
+    cfg[key] = v[key]
+  }
+  const src = sampleMaps(cfg.source, (id) => maps.slice(id * 3, id * 3 + 3))
+  const entry = makeFinish(cfg, src)
+  resetStudy(cfg.kind)
+  for (const o of samples[cfg.kind]) o.material = entry.mat
+  appliedStudies.set(cfg.kind, { ...entry, cfg })
+  R.shadowMap.needsUpdate = true
+}
 let finishes = [
   skin[0],
   lime(surface(0, 0xd69672), standardMix()),
@@ -3926,6 +4374,11 @@ function syncFinish() {
 }
 function updateStudio() {
   let i = +$('surface').value
+  if (i === 5) {
+    resetStudy('wood')
+    resetStudy('bamboo')
+  }
+  if (i === 1 || i === 3) resetStudy('floor')
   scheme[i] = [+$('styleM').value, $('tint').value]
   $('hexM').textContent = scheme[i][1]
   if ([0, 2].includes(i))
@@ -3973,7 +4426,11 @@ function paint(i, n) {
   o.customDepthMaterial = undefined
   o.material = n ? finishes[n] : skin[index]
   if (o.geometry.attributes.rim && index === 0)
-    relief(o, o.material.userData.mineral ? (n ? standardMix() : recipe) : { ...recipe, method: 0 }, 1 / K)
+    relief(
+      o,
+      o.material.userData.mineral ? (n ? standardMix() : recipe) : { ...recipe, method: 0 },
+      1 / K,
+    )
   wallState[i] = n
 }
 function color(n) {
@@ -4006,6 +4463,7 @@ function state() {
     recipe,
     closed: glazed[0].visible,
     scheme,
+    studies: [...appliedStudies.values()].map((v) => v.cfg),
     clothSets,
     items: items.map(({ root: o }) => [o.position.x, o.position.z, o.rotation.y]),
     walls: wallState,
@@ -4020,7 +4478,7 @@ function loadPlan(t) {
   let p = JSON.parse(t)
   if (p.v === 4 && !p.plan && p.walls?.length === oldWallCount) {
     let base = JSON.parse(original)
-    if ([22, 24, items.length + 1].includes(p.items?.length)) {
+    if ([22, 24, suiteItemStart + 1, items.length + 1].includes(p.items?.length)) {
       p.items.splice(1, 1)
       const anchors = {
         0: [0, 3.257],
@@ -4038,6 +4496,8 @@ function loadPlan(t) {
     }
     p.walls.push(...facades.map(() => 0))
   }
+  if (p.v === 4 && p.items?.length === suiteItemStart)
+    p.items.push(...JSON.parse(original).items.slice(suiteItemStart))
   if (
     p.v !== 4 ||
     p.items.length !== items.length ||
@@ -4047,6 +4507,7 @@ function loadPlan(t) {
     !p.walls.every((i) => Number.isInteger(i) && finishes[i])
   )
     throw Error()
+  for (const key of appliedStudies.keys()) resetStudy(key)
   recipe = validMix(p.recipe) ? p.recipe : standardMix()
   showSofa(p.sofa !== false)
   glassState(p.closed !== false)
@@ -4067,23 +4528,84 @@ function loadPlan(t) {
     refreshAll()
     syncFinish()
   }
+  if (Array.isArray(p.studies)) for (const v of p.studies.slice(0, 5)) applyStudy(v)
   p.items.forEach((a, i) => place(items[i], ...a))
   p.walls.forEach((n, i) => paint(i, n))
   color(p.rug)
   choose(null)
 }
+// Sample the original bedroom reconstruction only for local fibre variation.
+// Strip out the broad light gradient so the house still shades each fold.
+const photoWeaves = []
+function sourceWeave(image, x, y, w, h, sx, sy, gain) {
+  const tex = canvasMap(w, h, (g) => {
+    g.drawImage(image, x, y, w, h, 0, 0, w, h)
+    let pixels = g.getImageData(0, 0, w, h),
+      data = pixels.data
+    const field = new Float32Array(w * h)
+    for (let i = 0; i < w * h; i++)
+      field[i] = 0.3 * data[i * 4] + 0.6 * data[i * 4 + 1] + 0.1 * data[i * 4 + 2]
+    for (let row = 0; row < h; row++)
+      for (let col = 0; col < w; col++) {
+        let average = 0
+        for (let j = -6; j <= 6; j++)
+          for (let i = -6; i <= 6; i++)
+            average +=
+              field[T.MathUtils.clamp(row + j, 0, h - 1) * w + T.MathUtils.clamp(i + col, 0, w - 1)]
+        const idx = row * w + col
+        const v = 210 + gain * (field[idx] - average / 169)
+        data[idx * 4] = data[idx * 4 + 1] = data[idx * 4 + 2] = v
+      }
+    g.putImageData(pixels, 0, 0)
+  })
+  tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping
+  tex.repeat.set(sx, sy)
+  return tex
+}
+let sourcePending = false
+function loadSource() {
+  if (sourcePending || photoWeaves.length) return
+  sourcePending = true
+  const ref = new Image()
+  ref.onload = () => {
+    photoWeaves.push(
+      sourceWeave(ref, 950, 646, 127, 36, 5, 8, 2.15),
+      sourceWeave(ref, 717, 678, 67, 76, 3, 4, 1.53),
+      sourceWeave(ref, 962, 727, 167, 33, 7, 6, 2.42),
+      sourceWeave(ref, 935, 815, 171, 40, 9, 25, 1.66),
+    )
+    for (let id of [0, 1]) applySuite(id)
+    sourcePending = false
+  }
+  ref.onerror = () => {
+    sourcePending = false
+  }
+  ref.src = '/assets/west-study-v1.png'
+}
+
 function applySuite(i) {
   let [d, t, b, n, r, h] = clothSets[i],
     [quilt, cover, bed] = bedding[i]
   quilt.color.set(d)
   cover.color.set(t)
   bed.color.set(b)
-  bed.map = [linen.map, textures[2], indigo.map, carpet][n]
+  if (n === 4 || r === 4) loadSource()
+  bed.map = [linen.map, textures[2], indigo.map, carpet, photoWeaves[2] || linen.map][n]
+  cover.map = n === 4 ? photoWeaves[1] || linen.map : linen.map
+  cover.needsUpdate = true
   bed.needsUpdate = true
-  quilt.map = [linen.map, textures[2], indigo.map, carpet][n]
+  quilt.map = [linen.map, textures[2], indigo.map, carpet, photoWeaves[0] || linen.map][n]
+  for (let m of [quilt, cover, bed]) {
+    const photo = n === 4 && photoWeaves.length > 0
+    m.normalScale.setScalar(photo ? 0.31 : 0.19)
+    m.roughnessMap = photo ? null : maps[8]
+    m.bumpMap = photo ? m.map : null
+    m.bumpScale = 0.008
+    m.needsUpdate = true
+  }
   quilt.needsUpdate = true
   let matR = rugSets[i]
-  matR.map = [textures[2], carpet, indigo.map, kente.map][r]
+  matR.map = [textures[2], carpet, indigo.map, kente.map, photoWeaves[3] || textures[2]][r]
   matR.color.set(h)
   matR.needsUpdate = true
 }
@@ -4298,7 +4820,8 @@ window.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.isComposing) return
   if (inputTarget(e.target)) {
     // Range and colour pickers use arrows but have no letter shortcuts.
-    if (!e.target.matches('input[type="range"], input[type="color"]') || !/^[wasdqe]$/i.test(e.key)) return
+    if (!e.target.matches('input[type="range"], input[type="color"]') || !/^[wasdqe]$/i.test(e.key))
+      return
     focusView()
   }
   if (e.metaKey || e.altKey || e.ctrlKey) {
@@ -4433,7 +4956,13 @@ function snapshot() {
     return b
   }
   S.traverseVisible((o) => {
-    if (o.isMesh && o.material !== shade && o.material !== fly) {
+    if (
+      o.isMesh &&
+      !o.userData.lightWash &&
+      !o.isReflector &&
+      o.material !== shade &&
+      o.material !== fly
+    ) {
       let v = new T.Mesh(o.geometry, convert(o.material))
       v.matrixAutoUpdate = false
       v.matrix.copy(o.matrixWorld)
@@ -4465,7 +4994,8 @@ $('trace').onclick = () => {
   setTimeout(() => {
     if (!start) return
     try {
-      if (!R.extensions.has('EXT_color_buffer_float')) throw Error('Floating point rendering unavailable')
+      if (!R.extensions.has('EXT_color_buffer_float'))
+        throw Error('Floating point rendering unavailable')
       if (!path) {
         path = new WebGLPathTracer(R)
         path.textureSize.set(512, 512)
@@ -4485,7 +5015,10 @@ $('trace').onclick = () => {
         u.n.value = path.samples
         filter.render(R)
       }
-      path.renderScale = Math.min(1, ($('quality').selectedIndex === 1 ? 780 : 1440) / R.domElement.width)
+      path.renderScale = Math.min(
+        1,
+        ($('quality').selectedIndex === 1 ? 780 : 1440) / R.domElement.width,
+      )
       path.setScene(snapshot(), C)
       path.reset()
       still = true
@@ -4592,7 +5125,8 @@ function volumeWorker() {
       for (let i = 0; i < p.length; i += 3) {
         for (let j = 0; j < 3; j++)
           v[i + j] =
-            (p[i] * m[j] + p[i + 1] * m[j + 4] + p[i + 2] * m[j + 8] + m[j + 12]) * 15 + (j == 1 ? 6 : n / 2)
+            (p[i] * m[j] + p[i + 1] * m[j + 4] + p[i + 2] * m[j + 8] + m[j + 12]) * 15 +
+            (j == 1 ? 6 : n / 2)
       }
       for (let i = 0; i < (idx ? idx.length : p.length / 3); i += 3) {
         let a = idx ? idx[i] * 3 : i * 3,
@@ -4696,6 +5230,8 @@ function bakeWorld(keyV) {
       o.material === insect ||
       o.material === skyGlass ||
       o.material === fly ||
+      o.userData.lightWash ||
+      o.material === appliedStudies.get('glass')?.mat ||
       o.material === bandGlass ||
       o.material === clear ||
       o.material === glass ||
@@ -4921,9 +5457,22 @@ function draw() {
   R.getDrawingBufferSize(cine.uniforms.texel.value)
   cine.uniforms.texel.value.set(1 / cine.uniforms.texel.value.x, 1 / cine.uniforms.texel.value.y)
   C.updateMatrixWorld(true)
-  for (let m of reflections)
-    m.visible =
-      !R.xr.isPresenting && mode == 'walk' && m.getWorldPosition(new V()).distanceTo(C.position) < 5.7
+  // One visible, front-facing reflector at a time prevents recursive renders.
+  const viewVolume = new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse),
+  )
+  let closest = null,
+    limit = 5.7
+  for (let m of reflections) {
+    m.visible = false
+    if (R.xr.isPresenting || mode !== 'walk' || !viewVolume.intersectsObject(m)) continue
+    const eye = C.position.clone().sub(m.getWorldPosition(new V()))
+    if (eye.length() < limit && eye.dot(m.getWorldDirection(new V())) > 0) {
+      closest = m
+      limit = eye.length()
+    }
+  }
+  if (closest) closest.visible = true
   if (R.xr.isPresenting) {
     R.render(S, C)
     return
@@ -4998,7 +5547,10 @@ const preview = new T.Scene(),
 preview.environment = env
 preview.environmentIntensity = 0.31
 preview.background = new T.Color(0xbcb3a4)
-let benchWall = new T.Mesh(new T.BoxGeometry(3.65, 2.72, 0.32, 226, 156, 2), new T.MeshStandardMaterial())
+let benchWall = new T.Mesh(
+  new T.BoxGeometry(3.65, 2.72, 0.32, 226, 156, 2),
+  new T.MeshStandardMaterial(),
+)
 let gpBench = benchWall.geometry.attributes.position,
   uvBench = benchWall.geometry.attributes.uv
 let edges = new T.BufferAttribute(new Float32Array(gpBench.count), 1)
@@ -5593,6 +6145,23 @@ float reliefAt(vec2 p,vec2 dx,vec2 dy){
       pause()
       return
     }
+    if (e.data?.kind === 'material.transfer') {
+      seq++
+      try {
+        stop()
+        if (grade === 4) setLook(defaultLook)
+        push()
+        applyStudy(e.data.config)
+        pausedByLab = false
+        focusView()
+        requestAnimationFrame(() => transmit('earth.applied'))
+      } catch (error) {
+        console.error(error)
+        pausedByLab = false
+        transmit('earth.error')
+      }
+      return
+    }
     if (e.data?.kind !== 'earth.transfer') return
     let rev = ++seq
     try {
@@ -5680,6 +6249,19 @@ float reliefAt(vec2 p,vec2 dx,vec2 dy){
 }
 
 S.scale.set(K, 1, K)
+const suiteName = new URLSearchParams(location.search).get('suite')
+const initialSpot = spots.findIndex(
+  ([name]) =>
+    name ===
+    {
+      west: 'West bedroom',
+      east: 'East bedroom',
+      dressing: 'West dressing room',
+      closet: 'West closet',
+      bathroom: 'Bath 1 · toilet door',
+    }[suiteName],
+)
+if (initialSpot >= 0) $('rooms').selectedIndex = initialSpot
 go()
 if (innerWidth < 790) {
   $('quality').selectedIndex = 1
@@ -5746,6 +6328,7 @@ R.setAnimationLoop(() => {
     }
   }
   swingDoors((dt * K) / 1.8)
+  swingPassage((dt * K) / 1.8)
   for (let f of fans) f.rotation.y = clock.elapsedTime * 0.87
   for (let { a, w, z: r, sign, panel } of sliders) {
     let across = Math.abs(x * c(a) - z * s(a)),
